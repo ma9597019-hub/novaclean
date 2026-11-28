@@ -1339,7 +1339,7 @@ function instFormHtml(){var pv=IMGS.length?'<div class="ins-pvs">'+IMGS.map(func
 function instCard(x,acts){var imgs=instImgs(x),su1=imgs.map(function(p){return'<a href="'+su(p)+'" data-sp="'+esc(p)+'" target="_blank"><img src="'+su(p)+'" data-sp="'+esc(p)+'" alt="صورة التحديث" loading="lazy" decoding="async"></a>'}).join("");
  var t=x.t||"",tx=t?(t.length>180?'<div class="tx">'+esc(t.slice(0,180))+'…</div><details><summary class="hm-lnk">عرض النص كاملًا</summary><div class="tx">'+esc(t)+'</div></details>':'<div class="tx">'+esc(t)+'</div>'):'';
  var ed=acts&&canManageI(x);
- return '<article class="inst-post'+(imgs.length?'':' txt')+'">'+(imgs.length?'<div class="inst-imgs n'+Math.min(imgs.length,4)+'">'+su1+'</div>':'')+'<div class="bd"><div class="inst-tags"><span class="tag">تركيب وتنفيذ</span>'+(x.category?'<span class="tag cat">'+esc(x.category)+'</span>':'')+'</div>'+(x.title?'<b class="tt">'+esc(x.title)+'</b>':'')+tx+'<div class="meta"><b>'+esc(x.w||"—")+'</b> · '+dt(x.ts)+(x.editedAt?' · معدّل':'')+'</div>'+(ed?'<div class="inst-acts"><button class="pill s-p" onclick="instEdit(\''+x.id+'\')">تعديل</button><button class="pill s-n" onclick="delI(\''+x.id+'\')">حذف</button></div>':'')+'</div></article>'}
+ return '<article class="inst-post'+(imgs.length?'':' txt')+'">'+(imgs.length?'<div class="inst-imgs n'+Math.min(imgs.length,4)+'">'+su1+'</div>':'')+'<div class="bd"><div class="inst-tags"><span class="tag">تركيب وتنفيذ</span>'+(x.category?'<span class="tag cat">'+esc(x.category)+'</span>':'')+'</div>'+(x.title?'<b class="tt">'+esc(x.title)+'</b>':'')+tx+'<div class="meta inst-who">'+avBox(x.w,"av-xs")+'<span><b>'+esc(x.w||"—")+'</b> · '+dt(x.ts)+(x.editedAt?' · معدّل':'')+'</span></div>'+(ed?'<div class="inst-acts"><button class="pill s-p" onclick="instEdit(\''+x.id+'\')">تعديل</button><button class="pill s-n" onclick="delI(\''+x.id+'\')">حذف</button></div>':'')+'</div></article>'}
 function instEdit(id){var x=D.inst.filter(function(z){return z.id==id})[0];if(!x||!canManageI(x))return;var imgs=instImgs(x);
  modal('<h3 style="margin:0">تعديل التحديث</h3><form class="tk-edit" onsubmit="instSave(event,\''+x.id+'\')">'
   +'<label>العنوان<input name="ti" maxlength="120" value="'+esc(x.title||"")+'"></label>'
@@ -2276,7 +2276,7 @@ function attMemberDetail(memberName){
  var attRate=total?Math.round((pres+late)*100/total):0;
  var rows=recs.map(function(r,ix){return'<tr style="animation-delay:'+(.25+Math.min(ix,15)*.04).toFixed(2)+'s"><td>'+attDT(r.meeting_date)+'</td><td><span class="pill '+ATT_STATUS_CSS[r.status]+'">'+esc(ATT_STATUS_ICON[r.status]+" "+ATT_STATUS[r.status])+'</span></td><td>'+esc(r.notes||"—")+'</td><td><small>'+dt(r.created_at||0)+'</small></td></tr>'}).join("");
  var detailBarCls=attRate>=80?"":attRate>=50?"warn":"danger";
- modal('<div class="bgm-modal"><div class="bgm-head" style="display:flex;align-items:center;gap:10px"><div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#2563eb,#7c3aed);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0">👤</div><div><h3 style="margin:0;font-size:17px">'+esc(memberName)+'</h3><div style="font-size:12px;color:var(--mut)">سجل الحضور والغياب</div></div></div>'
+ modal('<div class="bgm-modal"><div class="bgm-head" style="display:flex;align-items:center;gap:10px"><div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#2563eb,#7c3aed);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;overflow:hidden">'+(avImg(memberName)||'👤')+'</div><div><h3 style="margin:0;font-size:17px">'+esc(memberName)+'</h3><div style="font-size:12px;color:var(--mut)">سجل الحضور والغياب</div></div></div>'
   +'<div class="bgm-body">'
   +'<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px">'
   +'<div class="amc-stat pres" style="text-align:center;border-radius:12px;padding:12px 6px;background:rgba(34,197,94,.1);animation:countUp .3s ease .05s both"><b class="att-n" style="font-size:26px;color:#22c55e;display:block;line-height:1;--v:\'+pres+\'"></b><div style="font-size:11px;color:#64748b;margin-top:3px">✅ حاضر</div></div>'
@@ -2308,7 +2308,7 @@ function attCardHtml(n,idx){
  var dots=s.recs.slice(0,8).reverse().map(function(r,i){return'<i class="amc-dot" style="--dc:'+(col[r.status]||"#64748b")+';animation-delay:'+(d+.6+i*.07).toFixed(2)+'s" title="'+esc(r.meeting_date+" — "+(ATT_STATUS[r.status]||r.status))+'"></i>'}).join("");
  var st=function(cls,ico,lbl,v,k){return'<div class="amc-stat '+cls+'" style="animation-delay:'+(d+.15+k*.06).toFixed(2)+'s"><b class="att-n" style="--v:'+v+'" aria-label="'+v+'"></b><span>'+ico+' '+lbl+'</span></div>'};
  return'<div class="att-mem-card'+(n==me?' me':'')+'" style="--d:'+d+'s;--rc:'+lv.c+'" onclick="attMemberDetail(\''+esc(n)+'\')">'
-  +'<div class="amc-top"><div class="amc-av" style="background:linear-gradient(135deg,hsl('+hue+',70%,52%),hsl('+((hue+45)%360)+',70%,42%))">'+esc(attInit(n))+'</div>'
+  +'<div class="amc-top"><div class="amc-av" style="background:linear-gradient(135deg,hsl('+hue+',70%,52%),hsl('+((hue+45)%360)+',70%,42%))">'+(avImg(n)||esc(attInit(n)))+'</div>'
   +'<div class="amc-id"><div class="amc-name">'+esc(n)+(n==me?'<span class="pill s-p" style="font-size:11px;padding:2px 8px">أنت</span>':'')+'</div><span class="amc-badge">'+lv.t+'</span></div>'
   +'<div class="amc-ring"><svg viewBox="0 0 64 64"><circle class="rb" cx="32" cy="32" r="27"/><circle class="rf" cx="32" cy="32" r="27" style="--c:169.65;--o:'+off+';animation-delay:'+(d+.25).toFixed(2)+'s"/></svg>'
   +(s.total?'<b class="att-n pct" style="--v:'+s.rate+';animation-delay:'+(d+.25).toFixed(2)+'s" aria-label="'+s.rate+'%"></b>':'<b>—</b>')+'</div></div>'
@@ -2579,7 +2579,7 @@ function attListHtml(){
   if(!L.length)return'<tr><td colspan="7" class="note" style="text-align:center;padding:20px">لا توجد سجلات مطابقة.</td></tr>';
   return L.slice(0,200).map(function(r){
     return'<tr><td>'+attDT(r.meeting_date)+'</td>'
-     +'<td><b>'+esc(r.member_name||"—")+'</b></td>'
+     +'<td><span class="att-who">'+avBox(r.member_name,"av-xs")+'<b>'+esc(r.member_name||"—")+'</b></span></td>'
      +'<td><span class="pill '+ATT_STATUS_CSS[r.status]+'">'+esc((ATT_STATUS_ICON[r.status]||"")+" "+(ATT_STATUS[r.status]||r.status))+'</span></td>'
      +'<td>'+esc(r.notes||"—")+'</td>'
      +'<td>'+esc(r.recorded_by||"—")+'</td>'
@@ -4487,6 +4487,10 @@ buildLogin();setTimeout(function(){document.documentElement.classList.remove("bt
 .av-img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
 .av-box{display:inline-grid;place-items:center;border-radius:50%;background:linear-gradient(135deg,#2563eb,#06b6d4);flex-shrink:0;overflow:hidden;color:#fff}
 .av-sm{width:34px;height:34px;font-size:16px}
+.av-xs{width:26px;height:26px;font-size:13px}
+.amc-av{overflow:hidden}
+.att-who{display:inline-flex;align-items:center;gap:8px}
+.inst-post .meta.inst-who{display:flex;align-items:center;gap:8px}
 .av-lg{width:132px;height:132px;font-size:56px;border:3px solid #2563eb66;box-shadow:0 0 24px #2563eb33}
 .av-cell{display:flex;align-items:center;gap:10px}
 .av-edit{border:1px solid var(--bd);background:var(--soft);border-radius:50%;width:28px;height:28px;cursor:pointer;font-size:14px;line-height:1;padding:0}
