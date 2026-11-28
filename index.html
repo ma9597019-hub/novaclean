@@ -4659,9 +4659,7 @@ body:has(#lg[style*="flex"]) #ux-pal-btn,body:has(#md.on) #ux-pal-btn{display:no
  var pb=document.createElement("button");pb.id="ux-pal-btn";pb.type="button";pb.title="بحث سريع (Ctrl+K)";pb.setAttribute("aria-label","بحث سريع");pb.textContent="🔍";pb.onclick=palOpen;document.body.appendChild(pb);
  /* إتاحة: تمييز الصفحة الحالية لقارئات الشاشة */
  var nv=document.getElementById("nav");if(nv)new MutationObserver(function(){nv.querySelectorAll("a").forEach(function(a){a.classList.contains("on")?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current")})}).observe(nv,{childList:true,subtree:true,attributes:true,attributeFilter:["class"]});
- var seenU={};setInterval(function(){try{if(!me||document.hidden||typeof ntfItems!="function")return;var it=ntfItems(),rd=ntfRead(),un=it.filter(function(x){return rd.indexOf(x.id)<0}),b=document.querySelector("#ntf-wrap .ntf-b");
-  un.forEach(function(x){if(x.id.indexOf("mt1:")==0&&!seenU[x.id]){seenU[x.id]=1;toast("⏰ "+x.t)}});
-  if(b&&!(typeof NTF_OPEN!="undefined"&&NTF_OPEN)){var c=b.querySelector(".ntf-c");if(un.length){if(!c){c=document.createElement("span");c.className="ntf-c";b.appendChild(c)}c.textContent=un.length>99?"99+":un.length}else if(c)c.remove()}}catch(e){}},60000);
+ var seenU={};
 })();
 </script>
 <script>
