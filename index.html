@@ -3469,8 +3469,7 @@ function buildTopBar(h,p){
 /* ===== Notifications bell (top bar) ===== */
 var NTF_OPEN=false,NTF_LAST=[],NTF_NEW=[];
 (function(){var s=document.createElement("style");s.textContent=".ntf{position:relative}.ntf-b{position:relative;width:38px;height:38px;border-radius:50%;border:1px solid var(--bd);background:var(--soft);cursor:pointer;font-size:18px;line-height:1;transition:border-color .2s}.ntf-b:hover{border-color:var(--pri)}.ntf-c{position:absolute;top:-5px;inset-inline-end:-5px;min-width:18px;height:18px;border-radius:9px;background:#ef4444;color:#fff;font-size:11px;display:grid;place-items:center;padding:0 4px}.ntf-p{position:absolute;top:calc(100% + 10px);left:0;width:min(340px,86vw);max-height:60vh;overflow:auto;background:var(--card);border:1px solid var(--bd);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.25);z-index:110;padding:8px}.ntf-h{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 6px 8px}.ntf-i{display:flex;gap:8px;padding:9px;border-radius:10px;cursor:pointer}.ntf-i:hover{background:var(--soft)}.ntf-i.un{background:rgba(6,182,212,.12)}.ntf-i small{display:block;color:var(--mut);font-size:12px}@media(max-width:480px){.ntf-p{position:fixed;left:8px;right:8px;top:64px;width:auto}}";document.head.appendChild(s)})();
-function ntfRead(){try{return JSON.parse(localStorage.getItem("ntf_"+me)||"[]")}catch(x){return[]}}
-function ntfMark(ids){var a=ntfRead();ids.forEach(function(i){if(a.indexOf(i)<0)a.push(i)});try{localStorage.setItem("ntf_"+me,JSON.stringify(a.slice(-300)))}catch(x){}}
+/* ntfRead و ntfMark تعريفهم في النظام الجديد (Supabase) أسفل */
 function ntfItems(){var out=[],td=new Date().toISOString().slice(0,10),soon=new Date(Date.now()+3*864e5).toISOString().slice(0,10),wk=new Date(Date.now()+7*864e5).toISOString().slice(0,10);
  (D.tasks||[]).forEach(function(t){if(t.s=="d")return;if((STATUS_SHORT[t.o]||t.o)!==me)return;
   var by=typeof taskCreator=="function"?taskCreator(t):"",m=/^t(\d{13})/.exec(t.id||"");
@@ -3496,13 +3495,11 @@ function ntfItems(){var out=[],td=new Date().toISOString().slice(0,10),soon=new 
     out.push({id:ppNid,i:pd>=du?"✅":"💳",t:(pd>=du?"تم سداد مطلوبك بالكامل ✓":"تم تسجيل دفعتك: "+fm(lastPay.a)+" ج.م"),s:"المتبقي: "+(du!=null?fm(Math.max(0,du-pd))+" ج.م":"—"),h:"#cost",ts:lastPay.ts,k:"mc"});}}}
  var ord={od:0,ds:1,mc:2,mt:3,as:4};return out.sort(function(x,y){return ord[x.k]-ord[y.k]})}
 var NTF_SEEN=null,NTF_SEEN_ME="";
-function ntfHtml(){if(!me)return"";NTF_LAST=ntfItems();if(NTF_SEEN_ME!==me){NTF_SEEN_ME=me;NTF_SEEN={};NTF_LAST.forEach(function(x){NTF_SEEN[x.id]=1})}else NTF_LAST.forEach(function(x){if(!NTF_SEEN[x.id]){NTF_SEEN[x.id]=1;if(x.k=="as"&&x.ts&&Date.now()-x.ts<6e5)toast("🔔 "+x.t)}});if(NTF_OPEN){var r0=ntfRead();NTF_LAST.forEach(function(x){if(r0.indexOf(x.id)<0&&NTF_NEW.indexOf(x.id)<0)NTF_NEW.push(x.id)});ntfMark(NTF_LAST.map(function(x){return x.id}))}var rd=ntfRead(),un=NTF_LAST.filter(function(x){return rd.indexOf(x.id)<0}).length;
- return '<div class="ntf" id="ntf-wrap"><button class="ntf-b" onclick="ntfToggle(event)" aria-label="الإشعارات" title="الإشعارات">🔔'+(un?'<span class="ntf-c">'+(un>99?"99+":un)+'</span>':'')+'</button><div class="ntf-p" id="ntf-p" style="display:'+(NTF_OPEN?"block":"none")+'" onclick="event.stopPropagation()"><div class="ntf-h"><b>الإشعارات</b>'+(un?'<button class="pill s-p" onclick="ntfAll()">تحديد الكل كمقروء</button>':'')+'</div>'+(NTF_LAST.length?NTF_LAST.map(function(x,k){return '<div class="ntf-i'+(NTF_NEW.indexOf(x.id)>=0?' un':'')+'" onclick="ntfGo('+k+')"><span>'+x.i+'</span><div>'+esc(x.t)+'<small>'+esc(x.s)+'</small></div></div>'}).join(""):'<p class="note" style="padding:10px">لا توجد إشعارات.</p>')+'</div></div>'}
-function ntfToggle(e){e.stopPropagation();NTF_OPEN=!NTF_OPEN;if(NTF_OPEN)NTF_NEW=[];go()}
-function ntfAll(){ntfMark(NTF_LAST.map(function(x){return x.id}));go()}
-function ntfGo(k){var x=NTF_LAST[k];if(!x)return;ntfMark([x.id]);NTF_OPEN=false;if(x.h&&location.hash!=x.h)location.hash=x.h;else go()}
+function ntfHtml(){if(!me)return"";var un=(typeof NTD!="undefined"?NTD.rows:[]).filter(function(x){return !x.read_at}).length;
+ return '<div class="ntf" id="ntf-wrap"><button class="ntf-b" onclick="ntfToggle(event)" aria-label="الإشعارات" title="الإشعارات">🔔'+(un?'<span class="ntf-c">'+(un>99?"99+":un)+'</span>':'')+'</button><div class="ntf-p" id="ntf-p" style="display:'+(NTF_OPEN?"block":"none")+'" onclick="event.stopPropagation()"></div></div>'}
+/* ntfToggle و ntfAll و ntfGo تعريفهم في النظام الجديد أسفل */
 document.addEventListener("click",function(e){if(NTF_OPEN&&!e.target.closest("#ntf-wrap")){NTF_OPEN=false;var p=document.getElementById("ntf-p");if(p)p.style.display="none"}});
-setInterval(function(){var w=document.getElementById("ntf-wrap");if(w&&!NTF_OPEN&&me)w.outerHTML=ntfHtml()},60000);
+/* setInterval القديم للإشعارات أُزيل — النظام الجديد يتولى التحديث */
 function toggleTopMenu(e){e.stopPropagation();var el=document.getElementById("top-user-btn");if(el)el.classList.toggle("open")}
 function closeTopMenu(){var el=document.getElementById("top-user-btn");if(el)el.classList.remove("open")}
 document.addEventListener("click",function(e){if(!e.target.closest("#top-user-btn"))closeTopMenu()});
@@ -4700,7 +4697,7 @@ function ntfHtml(keep){if(!me)return"";if(!keep&&NTD.me!==me)ntfLoad();
  tabs=[["all","الكل"],["meeting","🗓 المقابلات"],["finance","💰 المالية"],["urgent","❗ عاجلة/متأخرة"]].map(function(a){return'<button class="'+(t==a[0]?"on":"")+'" onclick="ntfT(\''+a[0]+'\',event)">'+a[1]+'</button>'}).join("");
  var list=f.length?f.map(function(x){return'<div class="nx-i '+(x.priority!="normal"?x.priority:x.category=="meeting"?"mt":"fn")+(x.read_at?"":" un")+'" onclick="ntfOne(\''+x.id+'\')"><span style="font-size:18px">'+(x.category=="meeting"?"🗓":"💰")+'</span><div class="nx-b"><b>'+esc(x.title)+'</b><span>'+esc(x.body||"")+'</span><small>'+new Date(x.created_at).toLocaleString("ar-EG")+'</small></div><button class="nx-x" title="حذف" onclick="ntfDel(\''+x.id+'\',event)">✕</button></div>'}).join(""):'<p class="note" style="text-align:center;padding:18px">لا توجد إشعارات</p>';
  return'<div class="ntf" id="ntf-wrap"><button class="ntf-b" onclick="ntfToggle(event)" aria-label="الإشعارات" title="الإشعارات">🔔'+(un?'<span class="ntf-c">'+(un>99?"99+":un)+'</span>':'')+'</button><div class="ntf-p" id="ntf-p" style="display:'+(NTF_OPEN?"block":"none")+'" onclick="event.stopPropagation()"><div class="ntf-h"><b>مركز الإشعارات'+(un?' ('+un+')':'')+'</b>'+(un?'<button class="pill s-p" onclick="ntfAll()">تحديد الكل كمقروء</button>':'')+'</div><div class="nx-t">'+tabs+'</div>'+list+'<div class="nx-f"><button class="pill s-b" onclick="ntfPush(event)">🔔 تفعيل إشعارات المتصفح</button><button class="pill s-n" onclick="ntfClean(event)">🗑 حذف المقروءة</button></div></div></div>'}
-function ntfToggle(e){e.stopPropagation();NTF_OPEN=!NTF_OPEN;if(NTF_OPEN){ntfLoad()}else{ntfPaint()}}
+function ntfToggle(e){e.stopPropagation();NTF_OPEN=!NTF_OPEN;if(NTF_OPEN){ntfLoad();}ntfPaint();}
 setInterval(function(){if(me&&!document.hidden)ntfLoad()},120000);
 </script>
 </body>
