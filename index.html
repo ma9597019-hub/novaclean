@@ -4672,7 +4672,28 @@ function ntfLoad(){if(!window.SB||!SB.c||!SB.sess||!me||NTD.busy)return;NTD.busy
    else if(p.eventType=="UPDATE"&&p.new){NTD.rows=NTD.rows.map(function(x){return x.id==p.new.id?p.new:x})}
    else if(p.eventType=="DELETE"&&p.old){NTD.rows=NTD.rows.filter(function(x){return x.id!=p.old.id})}
    ntfPaint()}).subscribe()}}
-function ntfPaint(){var w=document.getElementById("ntf-wrap");if(w)w.outerHTML=ntfHtml(true)}
+function ntfPaint(){
+  var w=document.getElementById("ntf-wrap");
+  if(!w){var who=document.getElementById("who");if(who){who.innerHTML=ntfHtml(true);return;}return;}
+  // Update badge count
+  var un=(NTD.rows||[]).filter(function(x){return !x.read_at}).length;
+  var badge=w.querySelector(".ntf-c");
+  var btn=w.querySelector(".ntf-b");
+  if(btn){
+    if(un){if(!badge){badge=document.createElement("span");badge.className="ntf-c";btn.appendChild(badge);}badge.textContent=un>99?"99+":un;}
+    else{if(badge)badge.remove();}
+  }
+  // Update panel content if open
+  var p=document.getElementById("ntf-p");
+  if(p&&NTF_OPEN){
+    var rows=NTD.rows||[],t=NTD.tab||"all";
+    var f=rows.filter(function(x){return t=="all"||(t=="meeting"&&x.category=="meeting")||(t=="finance"&&x.category=="finance")||(t=="urgent"&&x.priority!="normal")});
+    var hdr=p.querySelector(".ntf-h b");if(hdr)hdr.textContent="مركز الإشعارات"+(un?" ("+un+")":"");
+    var allBtn=p.querySelector(".ntf-h .pill");
+    if(un&&!allBtn){var b=document.createElement("button");b.className="pill s-p";b.setAttribute("onclick","ntfAll()");b.textContent="تحديد الكل كمقروء";p.querySelector(".ntf-h").appendChild(b);}
+    else if(!un&&allBtn)allBtn.remove();
+  }
+}
 function ntfItems(){return NTD.rows.map(function(x){return{id:x.id,i:x.category=="meeting"?"🗓":"💰",t:x.title,s:x.body||"",h:x.link,k:x.priority=="overdue"?"od":x.priority=="urgent"?"ds":x.category=="finance"?"mc":"mt"}})}
 function ntfRead(){return NTD.rows.filter(function(x){return x.read_at}).map(function(x){return x.id})}
 function ntfMark(ids){var now=new Date().toISOString(),n=ids.filter(function(i){return NTD.rows.some(function(x){return x.id==i&&!x.read_at})});if(!n.length)return;
