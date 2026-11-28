@@ -3500,7 +3500,7 @@ function closeTopMenu(){var el=document.getElementById("top-user-btn");if(el)el.
 document.addEventListener("click",function(e){if(!e.target.closest("#top-user-btn"))closeTopMenu()});
 function go(){mergePrices();try{if(SB.sess)localStorage.setItem("sbme",JSON.stringify({me:me}))}catch(e){}$("lg").style.display=me?"none":"flex";if(!ready||!me)return;var h=(location.hash||"#home").slice(1),p=PAGES.filter(function(x){return x[0]==h})[0];if(!p){p=PAGES[0];h="home"}
  var act0=document.activeElement;if(act0&&/INPUT|SELECT|TEXTAREA/.test(act0.tagName)&&act0.type!="file"&&document.activeElement.closest&&document.activeElement.closest("form")&&$("v").contains(act0))return;
- $("v").innerHTML=V[h]();
+ try{$("v").innerHTML=V[h]()}catch(err){console.error("[page:"+h+"]",err);$("v").innerHTML='<div class="card ux-err"><h3>⚠️ تعذّر عرض هذه الصفحة</h3><p class="note">حدث خطأ غير متوقع أثناء تجهيز الصفحة. بياناتك لم تتغيّر.</p><div class="row"><button class="btn" onclick="location.reload()">إعادة التحميل</button><a class="btn g" href="#home" style="text-decoration:none">الرئيسية</a></div></div>'}
  buildTopBar(h,p);setTimeout(function(){navScroll(h)},0);
  $("nav").innerHTML='<div class="logo">'+NOVA_MARK+'<div><b>NOVA Clean</b><small>\u0644\u0648\u062D\u0629 \u0627\u0644\u062A\u062D\u0643\u0645</small></div></div>'+PAGES.filter(function(x){if(x[0]=="log")return isSup5();if(x[0]=="supervisors")return(typeof isVip==="function"&&isVip());if(x[0]=="teammanage")return(typeof canManageTeam==="function"&&canManageTeam());return true}).map(function(x){return '<a href="#'+x[0]+'" class="'+(x[0]==h?"on":"")+'">'+navLbl(x)+'</a>'}).join("")+'<div class="sp"></div><button class="tg" onclick="tg()">\uD83C\uDF19 \u0627\u0644\u0648\u0636\u0639 \u0627\u0644\u0644\u064A\u0644\u064A</button>'}
 var NAV_ICONS={home:"🏠",tasks:"✅",parts:"🔧",cost:"💰",inst:"🛠️",robot:"🤖",tests:"🧪",attendance:"🗓️",log:"📜",team:"👥",supervisors:"👑",teammanage:"🛡️"},NAV_LAST="";
@@ -4569,6 +4569,37 @@ button:disabled,.btn:disabled{opacity:.55;cursor:not-allowed}
 .tbl th{position:sticky;top:0;background:var(--card)}
 .wrap{-webkit-overflow-scrolling:touch}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* ===== المرحلة 2: تنقّل، نوافذ، نماذج، لوحة المؤشرات ===== */
+aside{height:100vh;height:100dvh;overflow-y:auto;scrollbar-width:none}aside::-webkit-scrollbar{display:none}
+aside a{position:relative;font-weight:500}
+aside a.on{box-shadow:0 6px 18px rgba(37,99,235,.35)}
+aside a.on::before{content:"";position:absolute;inset-inline-start:-14px;top:22%;bottom:22%;width:4px;border-radius:4px;background:#fff}
+aside a:hover:not(.on){transform:translateX(-2px)}
+@media(max-width:900px){
+ aside{position:sticky;top:0;z-index:35;height:auto;gap:4px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;box-shadow:0 4px 18px rgba(0,0,0,.25)}
+ aside a{scroll-snap-align:center;padding:9px 13px;font-size:14px}
+ aside a.on::before{display:none}
+ main{padding:12px}
+ .top{top:calc(env(safe-area-inset-top,0px) + 64px)}
+}
+#mb{max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;max-width:calc(100vw - 24px)}
+body:has(#md.on){overflow:hidden}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pri);box-shadow:0 0 0 3px rgba(37,99,235,.18)}
+input::placeholder,textarea::placeholder{color:var(--mut);opacity:.8}
+textarea{resize:vertical;max-width:100%}
+.kpi b{font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.grid .card{border-top:3px solid transparent;border-image:linear-gradient(90deg,var(--pri),#06b6d4) 1 0 0 0}
+.tbl tr{transition:background-color .15s}
+.note:empty{display:none}
+
+/* حالات: تحميل / فارغ / خطأ + بحث الجداول */
+@keyframes uxSh{to{background-position:-200% 0}}
+.ux-skel{display:grid;gap:14px}.ux-skel i{display:block;height:96px;border-radius:14px;border:1px solid var(--bd);background:linear-gradient(90deg,var(--card) 25%,var(--soft) 50%,var(--card) 75%);background-size:200% 100%;animation:uxSh 1.3s linear infinite}
+.ux-es{display:flex;flex-direction:column;align-items:center;gap:6px;padding:26px 10px;color:var(--mut);font-size:14px}.ux-es span{font-size:30px;opacity:.8}
+.ux-empty td{text-align:center}.ux-empty:hover td{background:transparent!important}
+.ux-search{width:100%;max-width:340px;margin:0 0 10px;display:block}
+.ux-err{border-inline-start:4px solid #ef4444}.ux-err .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 </style>
 <script id="ux-layer-js">
 (function(){
@@ -4577,6 +4608,18 @@ button:disabled,.btn:disabled{opacity:.55;cursor:not-allowed}
  /* تنبيه فوري عند انقطاع/عودة الإنترنت */
  addEventListener("offline",function(){try{toast("انقطع الاتصال بالإنترنت — لن يتم الحفظ حتى يعود")}catch(e){}});
  addEventListener("online",function(){try{toast("عاد الاتصال بالإنترنت ✓")}catch(e){}});
+
+ var v=document.getElementById("v");if(!v)return;
+ var Q={},raf=0,SK='<div class="ux-skel"><i></i><i></i><i></i></div>';
+ if(!v.firstElementChild){v.innerHTML=SK;setTimeout(function(){var lg=document.getElementById("lg");if(v.querySelector(".ux-skel")&&lg&&lg.style.display==="none")v.innerHTML='<div class="card ux-err"><h3>⚠️ تعذّر تحميل البيانات</h3><p class="note">تحقق من الاتصال بالإنترنت ثم أعد المحاولة.</p><div class="row"><button class="btn" onclick="location.reload()">إعادة المحاولة</button></div></div>'},15000)}
+ function filt(t,q){var k=(q||"").trim().toLowerCase();for(var i=1;i<t.rows.length;i++){var r=t.rows[i];if(r.className.indexOf("ux-empty")>-1)continue;r.style.display=(!k||r.textContent.toLowerCase().indexOf(k)>-1)?"":"none"}}
+ function polish(){var ts=v.querySelectorAll(".tbl");ts.forEach(function(t,i){
+  if(t.rows.length<=1&&!t.querySelector(".ux-empty")){t.insertAdjacentHTML("beforeend",'<tr class="ux-empty"><td colspan="'+(t.rows[0]?t.rows[0].cells.length:1)+'"><div class="ux-es"><span>🗂️</span>لا توجد بيانات لعرضها بعد</div></td></tr>')}
+  var w=t.closest(".wrap");if(!w||t.rows.length<=9)return;var p=w.previousElementSibling;
+  if(p&&p.classList&&p.classList.contains("ux-search"))return;
+  var inp=document.createElement("input");inp.type="search";inp.className="ux-search";inp.placeholder="🔍 بحث في الجدول…";inp.setAttribute("aria-label","بحث في الجدول");inp.value=Q[i]||"";
+  inp.oninput=function(){Q[i]=inp.value;filt(t,inp.value)};w.parentNode.insertBefore(inp,w);if(inp.value)filt(t,inp.value)})}
+ new MutationObserver(function(){if(raf)return;raf=requestAnimationFrame(function(){raf=0;polish()})}).observe(v,{childList:true,subtree:true});polish();
 })();
 </script>
 </body>
