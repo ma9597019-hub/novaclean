@@ -4600,6 +4600,19 @@ textarea{resize:vertical;max-width:100%}
 .ux-empty td{text-align:center}.ux-empty:hover td{background:transparent!important}
 .ux-search{width:100%;max-width:340px;margin:0 0 10px;display:block}
 .ux-err{border-inline-start:4px solid #ef4444}.ux-err .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+
+#ux-pal{position:fixed;inset:0;z-index:80;background:rgba(8,14,32,.55);backdrop-filter:blur(4px);display:flex;justify-content:center;align-items:flex-start;padding:max(12vh,24px) 12px 12px}
+.ux-pb{width:min(560px,100%);background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:12px;box-shadow:0 24px 60px rgba(0,0,0,.4);animation:uxIn .2s ease both}
+.ux-pb input{width:100%;margin-bottom:8px}.ux-pl{max-height:50vh;overflow-y:auto}
+.ux-pl a{display:block;padding:11px 12px;border-radius:10px;color:var(--tx);text-decoration:none}.ux-pl a.on,.ux-pl a:hover{background:var(--pri);color:#fff}
+#ux-pal-btn{position:fixed;z-index:45;inset-inline-start:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:44px;height:44px;border-radius:50%;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:18px;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.22)}
+body:has(#lg[style*="flex"]) #ux-pal-btn,body:has(#md.on) #ux-pal-btn{display:none}
+
+/* إصلاحات فحص الموبايل: أهداف لمس أكبر + عدم خروج الجداول عن الشاشة */
+@media(pointer:coarse){.hm-lnk{display:inline-flex;align-items:center;min-height:40px}.nb,.amc-btn,.av-edit,.vip-tab,.tm-btn{min-height:40px}.av-edit{min-width:40px}.tbl a{display:inline-block;padding:9px 3px}}
+@media(max-width:900px){main{padding-bottom:76px}}
+@media(pointer:coarse){.hm-chip{min-height:38px}.tbl a{min-height:36px;display:inline-flex;align-items:center}}
+@media(max-width:700px){.wrap table:not(.tbl){min-width:480px}}
 </style>
 <script id="ux-layer-js">
 (function(){
@@ -4613,13 +4626,31 @@ textarea{resize:vertical;max-width:100%}
  var Q={},raf=0,SK='<div class="ux-skel"><i></i><i></i><i></i></div>';
  if(!v.firstElementChild){v.innerHTML=SK;setTimeout(function(){var lg=document.getElementById("lg");if(v.querySelector(".ux-skel")&&lg&&lg.style.display==="none")v.innerHTML='<div class="card ux-err"><h3>⚠️ تعذّر تحميل البيانات</h3><p class="note">تحقق من الاتصال بالإنترنت ثم أعد المحاولة.</p><div class="row"><button class="btn" onclick="location.reload()">إعادة المحاولة</button></div></div>'},15000)}
  function filt(t,q){var k=(q||"").trim().toLowerCase();for(var i=1;i<t.rows.length;i++){var r=t.rows[i];if(r.className.indexOf("ux-empty")>-1)continue;r.style.display=(!k||r.textContent.toLowerCase().indexOf(k)>-1)?"":"none"}}
- function polish(){var ts=v.querySelectorAll(".tbl");ts.forEach(function(t,i){
+ function polish(){v.querySelectorAll("table").forEach(function(t){if(!t.closest(".wrap")){var d=document.createElement("div");d.className="wrap";t.parentNode.insertBefore(d,t);d.appendChild(t)}});var ts=v.querySelectorAll(".tbl");ts.forEach(function(t,i){
+  if(!t.closest(".wrap")){var d=document.createElement("div");d.className="wrap";t.parentNode.insertBefore(d,t);d.appendChild(t)}
   if(t.rows.length<=1&&!t.querySelector(".ux-empty")){t.insertAdjacentHTML("beforeend",'<tr class="ux-empty"><td colspan="'+(t.rows[0]?t.rows[0].cells.length:1)+'"><div class="ux-es"><span>🗂️</span>لا توجد بيانات لعرضها بعد</div></td></tr>')}
   var w=t.closest(".wrap");if(!w||t.rows.length<=9)return;var p=w.previousElementSibling;
   if(p&&p.classList&&p.classList.contains("ux-search"))return;
   var inp=document.createElement("input");inp.type="search";inp.className="ux-search";inp.placeholder="🔍 بحث في الجدول…";inp.setAttribute("aria-label","بحث في الجدول");inp.value=Q[i]||"";
   inp.oninput=function(){Q[i]=inp.value;filt(t,inp.value)};w.parentNode.insertBefore(inp,w);if(inp.value)filt(t,inp.value)})}
  new MutationObserver(function(){if(raf)return;raf=requestAnimationFrame(function(){raf=0;polish()})}).observe(v,{childList:true,subtree:true});polish();
+
+ /* بحث سريع / تنقّل بلوحة المفاتيح: Ctrl+K أو الزر 🔍 */
+ var pal=null;
+ function navItems(){return Array.prototype.map.call(document.querySelectorAll('#nav a[href^="#"]'),function(a){return{h:a.getAttribute("href"),t:a.textContent.trim()}})}
+ function palClose(){if(pal){pal.remove();pal=null}}
+ function palOpen(){if(pal)return palClose();pal=document.createElement("div");pal.id="ux-pal";
+  pal.innerHTML='<div class="ux-pb" role="dialog" aria-label="بحث سريع"><input type="search" placeholder="🔍 انتقل إلى صفحة…" aria-label="بحث"><div class="ux-pl" role="listbox"></div></div>';document.body.appendChild(pal);
+  var inp=pal.querySelector("input"),lst=pal.querySelector(".ux-pl"),all=navItems(),cur=0,vis=[];
+  function draw(){var q=inp.value.trim().toLowerCase();vis=all.filter(function(x){return !q||x.t.toLowerCase().indexOf(q)>-1});if(cur>=vis.length)cur=0;
+   lst.innerHTML=vis.length?vis.map(function(x,i){return '<a href="'+x.h+'" role="option"'+(i==cur?' class="on"':'')+'>'+x.t.replace(/</g,"&lt;")+'</a>'}).join(""):'<div class="ux-es">لا نتائج</div>'}
+  inp.oninput=function(){cur=0;draw()};
+  inp.onkeydown=function(e){if(e.key=="ArrowDown"){cur=Math.min(cur+1,vis.length-1);draw();e.preventDefault()}else if(e.key=="ArrowUp"){cur=Math.max(cur-1,0);draw();e.preventDefault()}else if(e.key=="Enter"&&vis[cur]){location.hash=vis[cur].h;palClose()}};
+  pal.onclick=function(e){if(e.target===pal||e.target.closest("a"))palClose()};draw();inp.focus()}
+ addEventListener("keydown",function(e){if((e.ctrlKey||e.metaKey)&&String(e.key).toLowerCase()=="k"){e.preventDefault();palOpen()}else if(e.key=="Escape")palClose()});
+ var pb=document.createElement("button");pb.id="ux-pal-btn";pb.type="button";pb.title="بحث سريع (Ctrl+K)";pb.setAttribute("aria-label","بحث سريع");pb.textContent="🔍";pb.onclick=palOpen;document.body.appendChild(pb);
+ /* إتاحة: تمييز الصفحة الحالية لقارئات الشاشة */
+ var nv=document.getElementById("nav");if(nv)new MutationObserver(function(){nv.querySelectorAll("a").forEach(function(a){a.classList.contains("on")?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current")})}).observe(nv,{childList:true,subtree:true,attributes:true,attributeFilter:["class"]});
 })();
 </script>
 </body>
