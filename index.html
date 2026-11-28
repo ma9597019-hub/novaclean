@@ -4680,10 +4680,10 @@ function ntfItems(){return NTD.rows.map(function(x){return{id:x.id,i:x.category=
 function ntfRead(){return NTD.rows.filter(function(x){return x.read_at}).map(function(x){return x.id})}
 function ntfMark(ids){var now=new Date().toISOString(),n=ids.filter(function(i){return NTD.rows.some(function(x){return x.id==i&&!x.read_at})});if(!n.length)return;
  NTD.rows.forEach(function(x){if(n.indexOf(x.id)>=0)x.read_at=now});
- if(SB.c)SB.c.from("notifications").update({read_at:now}).in("id",n).then(function(r){if(r.error)console.warn(r.error.message)})}
+ if(SB.c)SB.c.from("notifications").update({read_at:now}).in("id",n).then(function(r){if(r.error)console.warn(r.error.message);else{NTD.rows.forEach(function(x){if(n.indexOf(x.id)>=0)x.read_at=now});ntfPaint()}})}
 function ntfT(t,e){if(e)e.stopPropagation();NTD.tab=t;ntfPaint();var p=document.getElementById("ntf-p");if(p)p.style.display="block"}
 function ntfAll(){ntfMark(NTD.rows.map(function(x){return x.id}));ntfPaint();var p=document.getElementById("ntf-p");if(p)p.style.display="block"}
-function ntfOne(id){var x=NTD.rows.filter(function(r){return r.id==id})[0];if(!x)return;ntfMark([id]);NTF_OPEN=false;if(x.link&&location.hash!=x.link)location.hash=x.link;else go()}
+function ntfOne(id){var x=NTD.rows.filter(function(r){return r.id==id})[0];if(!x)return;ntfMark([id]);NTF_OPEN=false;ntfPaint();if(x.link&&location.hash!=x.link)location.hash=x.link;}
 function ntfDel(id,e){e.stopPropagation();NTD.rows=NTD.rows.filter(function(x){return x.id!=id});SB.c.from("notifications").delete().eq("id",id).then(function(){});ntfPaint();var p=document.getElementById("ntf-p");if(p)p.style.display="block"}
 function ntfClean(e){e.stopPropagation();var ids=NTD.rows.filter(function(x){return x.read_at}).map(function(x){return x.id});if(!ids.length)return;NTD.rows=NTD.rows.filter(function(x){return !x.read_at});SB.c.from("notifications").delete().in("id",ids).then(function(){});ntfPaint();var p=document.getElementById("ntf-p");if(p)p.style.display="block"}
 function ntfB64(s){var p="=".repeat((4-s.length%4)%4),b=(s+p).replace(/-/g,"+").replace(/_/g,"/"),r=atob(b);return Uint8Array.from(r,function(c){return c.charCodeAt(0)})}
@@ -4700,7 +4700,7 @@ function ntfHtml(keep){if(!me)return"";if(!keep&&NTD.me!==me)ntfLoad();
  tabs=[["all","الكل"],["meeting","🗓 المقابلات"],["finance","💰 المالية"],["urgent","❗ عاجلة/متأخرة"]].map(function(a){return'<button class="'+(t==a[0]?"on":"")+'" onclick="ntfT(\''+a[0]+'\',event)">'+a[1]+'</button>'}).join("");
  var list=f.length?f.map(function(x){return'<div class="nx-i '+(x.priority!="normal"?x.priority:x.category=="meeting"?"mt":"fn")+(x.read_at?"":" un")+'" onclick="ntfOne(\''+x.id+'\')"><span style="font-size:18px">'+(x.category=="meeting"?"🗓":"💰")+'</span><div class="nx-b"><b>'+esc(x.title)+'</b><span>'+esc(x.body||"")+'</span><small>'+new Date(x.created_at).toLocaleString("ar-EG")+'</small></div><button class="nx-x" title="حذف" onclick="ntfDel(\''+x.id+'\',event)">✕</button></div>'}).join(""):'<p class="note" style="text-align:center;padding:18px">لا توجد إشعارات</p>';
  return'<div class="ntf" id="ntf-wrap"><button class="ntf-b" onclick="ntfToggle(event)" aria-label="الإشعارات" title="الإشعارات">🔔'+(un?'<span class="ntf-c">'+(un>99?"99+":un)+'</span>':'')+'</button><div class="ntf-p" id="ntf-p" style="display:'+(NTF_OPEN?"block":"none")+'" onclick="event.stopPropagation()"><div class="ntf-h"><b>مركز الإشعارات'+(un?' ('+un+')':'')+'</b>'+(un?'<button class="pill s-p" onclick="ntfAll()">تحديد الكل كمقروء</button>':'')+'</div><div class="nx-t">'+tabs+'</div>'+list+'<div class="nx-f"><button class="pill s-b" onclick="ntfPush(event)">🔔 تفعيل إشعارات المتصفح</button><button class="pill s-n" onclick="ntfClean(event)">🗑 حذف المقروءة</button></div></div></div>'}
-function ntfToggle(e){e.stopPropagation();NTF_OPEN=!NTF_OPEN;if(NTF_OPEN)ntfLoad();go()}
+function ntfToggle(e){e.stopPropagation();NTF_OPEN=!NTF_OPEN;if(NTF_OPEN){ntfLoad()}else{ntfPaint()}}
 setInterval(function(){if(me&&!document.hidden)ntfLoad()},120000);
 </script>
 </body>
