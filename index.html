@@ -1330,7 +1330,7 @@ function instDraft(fm2){if(!fm2)return;INSTT=fm2.t?fm2.t.value:INSTT;INSTTI=fm2.
 function instPick(inp){var fl=[].slice.call(inp.files||[]);if(!fl.length)return;instDraft(inp.closest("form"));var room=INST_MAX-IMGS.length;if(room<=0){toast("الحد الأقصى "+INST_MAX+" صور");return}if(fl.length>room)toast("أُضيفت أول "+room+" صور فقط (الحد "+INST_MAX+")");fl.slice(0,room).forEach(function(f){IMGS.push({f:f,u:URL.createObjectURL(f)})});go()}
 function instClr(i){instDraft(document.querySelector("#v form.ins-f"));var r=IMGS.splice(i,1);if(r[0])URL.revokeObjectURL(r[0].u);go()}
 function instFormHtml(){var pv=IMGS.length?'<div class="ins-pvs">'+IMGS.map(function(im,i){return'<div class="ins-pv"><img src="'+im.u+'" alt=""><small>'+esc(im.f.name)+'</small><button type="button" class="pill s-n" onclick="instClr('+i+')">إزالة</button></div>'}).join("")+'</div>':'';
- return '<form class="ins-f" onsubmit="addI(event)"><div class="ins-h"><span class="ins-av">'+esc((me||"?").charAt(0))+'</span><div><b>'+esc(me)+'</b><small>ما الذي تم إنجازه؟</small></div></div>'
+ return '<form class="ins-f" onsubmit="addI(event)"><div class="ins-h"><span class="ins-av">'+(avImg(me)||esc((me||"?").charAt(0)))+'</span><div><b>'+esc(me)+'</b><small>ما الذي تم إنجازه؟</small></div></div>'
   +'<input name="ti" maxlength="120" placeholder="عنوان مختصر (اختياري)" value="'+esc(INSTTI)+'">'
   +'<select name="cat"><option value="">بدون تصنيف</option>'+INST_CATS.map(function(c){return'<option'+(c===INSTCAT?' selected':'')+'>'+esc(c)+'</option>'}).join("")+'</select>'
   +'<textarea name="t" rows="4" placeholder="اكتب تفاصيل ما تم تنفيذه (يمكن نشر صور فقط)">'+esc(INSTT)+'</textarea>'+pv
@@ -4491,6 +4491,7 @@ buildLogin();setTimeout(function(){document.documentElement.classList.remove("bt
 .amc-av{overflow:hidden}
 .att-who{display:inline-flex;align-items:center;gap:8px}
 .inst-post .meta.inst-who{display:flex;align-items:center;gap:8px}
+.ins-av{overflow:hidden}.ins-av .av-img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
 .av-lg{width:132px;height:132px;font-size:56px;border:3px solid #2563eb66;box-shadow:0 0 24px #2563eb33}
 .av-cell{display:flex;align-items:center;gap:10px}
 .av-edit{border:1px solid var(--bd);background:var(--soft);border-radius:50%;width:28px;height:28px;cursor:pointer;font-size:14px;line-height:1;padding:0}
