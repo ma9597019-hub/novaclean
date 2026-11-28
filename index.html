@@ -2503,7 +2503,22 @@ async function attSetDate(){
   var tm=($("att_time_new")||{}).value||"";
   if(tm&&!/^\d{2}:\d{2}$/.test(tm)){toast("صيغة الوقت غير صحيحة");return}
   var loc=(($("att_loc_new")||{}).value||"").trim(),per=(($("att_person_new")||{}).value||"").trim();
-  if(tm&&(tm!==attTime(v)||loc!==attMeetField(v,"location")||per!==attMeetField(v,"person"))){var ok=await put("attendance",{id:"mt"+v,kind:"meeting",meeting_date:v,meeting_time:tm,location:loc,person:per,recorded_by:me||"",created_at:Date.now(),updated_at:Date.now()});if(!ok)return;act("👥 حدّد موعد مقابلة "+v+" الساعة "+tm)}
+  var existMeet=(D.att_meetings||[]).filter(function(x){return x.meeting_date==v})[0];
+  var needSave=tm!==attTime(v)||loc!==attMeetField(v,"location")||per!==attMeetField(v,"person");
+  if(needSave){
+    var meetObj={id:"mt"+v,kind:"meeting",meeting_date:v,meeting_time:tm,location:loc,person:per,recorded_by:me||"",created_at:(existMeet&&existMeet.created_at)||Date.now(),updated_at:Date.now()};
+    // Update local state immediately before put
+    if(!D.att_meetings)D.att_meetings=[];
+    var mi=D.att_meetings.findIndex(function(x){return x.meeting_date==v});
+    if(mi<0)D.att_meetings.push(meetObj);else D.att_meetings[mi]=meetObj;
+    var ok=await put("attendance",meetObj);
+    if(!ok){// revert local if save failed
+      if(mi<0)D.att_meetings=D.att_meetings.filter(function(x){return x.meeting_date!=v});
+      else D.att_meetings[mi]=existMeet;
+      return;
+    }
+    if(tm)act("👥 حدّد موعد مقابلة "+v+" الساعة "+tm);
+  }
   ATT_SEL_DATE=v;
   ATT_BATCH={};
   go()
@@ -4673,25 +4688,16 @@ function ntfLoad(){if(!window.SB||!SB.c||!SB.sess||!me||NTD.busy)return;NTD.busy
    else if(p.eventType=="DELETE"&&p.old){NTD.rows=NTD.rows.filter(function(x){return x.id!=p.old.id})}
    ntfPaint()}).subscribe()}}
 function ntfPaint(){
+  var who=document.getElementById("who");
   var w=document.getElementById("ntf-wrap");
-  if(!w){var who=document.getElementById("who");if(who){who.innerHTML=ntfHtml(true);return;}return;}
-  // Update badge count
-  var un=(NTD.rows||[]).filter(function(x){return !x.read_at}).length;
-  var badge=w.querySelector(".ntf-c");
-  var btn=w.querySelector(".ntf-b");
-  if(btn){
-    if(un){if(!badge){badge=document.createElement("span");badge.className="ntf-c";btn.appendChild(badge);}badge.textContent=un>99?"99+":un;}
-    else{if(badge)badge.remove();}
-  }
-  // Update panel content if open
-  var p=document.getElementById("ntf-p");
-  if(p&&NTF_OPEN){
-    var rows=NTD.rows||[],t=NTD.tab||"all";
-    var f=rows.filter(function(x){return t=="all"||(t=="meeting"&&x.category=="meeting")||(t=="finance"&&x.category=="finance")||(t=="urgent"&&x.priority!="normal")});
-    var hdr=p.querySelector(".ntf-h b");if(hdr)hdr.textContent="مركز الإشعارات"+(un?" ("+un+")":"");
-    var allBtn=p.querySelector(".ntf-h .pill");
-    if(un&&!allBtn){var b=document.createElement("button");b.className="pill s-p";b.setAttribute("onclick","ntfAll()");b.textContent="تحديد الكل كمقروء";p.querySelector(".ntf-h").appendChild(b);}
-    else if(!un&&allBtn)allBtn.remove();
+  var html=ntfHtml(true);
+  if(w){
+    var tmp=document.createElement("div");
+    tmp.innerHTML=html;
+    var newW=tmp.firstChild;
+    w.parentNode.replaceChild(newW,w);
+  } else if(who){
+    who.insertAdjacentHTML("afterbegin",html);
   }
 }
 function ntfItems(){return NTD.rows.map(function(x){return{id:x.id,i:x.category=="meeting"?"🗓":"💰",t:x.title,s:x.body||"",h:x.link,k:x.priority=="overdue"?"od":x.priority=="urgent"?"ds":x.category=="finance"?"mc":"mt"}})}
