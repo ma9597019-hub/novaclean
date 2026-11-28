@@ -3495,8 +3495,8 @@ function ntfItems(){var out=[],td=new Date().toISOString().slice(0,10),soon=new 
     out.push({id:ppNid,i:pd>=du?"✅":"💳",t:(pd>=du?"تم سداد مطلوبك بالكامل ✓":"تم تسجيل دفعتك: "+fm(lastPay.a)+" ج.م"),s:"المتبقي: "+(du!=null?fm(Math.max(0,du-pd))+" ج.م":"—"),h:"#cost",ts:lastPay.ts,k:"mc"});}}}
  var ord={od:0,ds:1,mc:2,mt:3,as:4};return out.sort(function(x,y){return ord[x.k]-ord[y.k]})}
 var NTF_SEEN=null,NTF_SEEN_ME="";
-function ntfHtml(){if(!me)return"";var un=(typeof NTD!="undefined"?NTD.rows:[]).filter(function(x){return !x.read_at}).length;
- return '<div class="ntf" id="ntf-wrap"><button class="ntf-b" onclick="ntfToggle(event)" aria-label="الإشعارات" title="الإشعارات">🔔'+(un?'<span class="ntf-c">'+(un>99?"99+":un)+'</span>':'')+'</button><div class="ntf-p" id="ntf-p" style="display:'+(NTF_OPEN?"block":"none")+'" onclick="event.stopPropagation()"></div></div>'}
+function ntfHtml(){if(!me)return"";var un=(typeof NTD!="undefined"&&NTD.rows?NTD.rows:[]).filter(function(x){return !x.read_at}).length;
+ return '<div class="ntf" id="ntf-wrap"><button class="ntf-b" onclick="ntfToggle(event)" aria-label="الإشعارات" title="الإشعارات">🔔'+(un?'<span class="ntf-c">'+(un>99?"99+":un)+'</span>':'')+'</button><div class="ntf-p" id="ntf-p" style="display:'+(NTF_OPEN?"block":"none")+'" onclick="event.stopPropagation()"><div class="ntf-h"><b>مركز الإشعارات</b></div></div></div>'}
 /* ntfToggle و ntfAll و ntfGo تعريفهم في النظام الجديد أسفل */
 document.addEventListener("click",function(e){if(NTF_OPEN&&!e.target.closest("#ntf-wrap")){NTF_OPEN=false;var p=document.getElementById("ntf-p");if(p)p.style.display="none"}});
 /* setInterval القديم للإشعارات أُزيل — النظام الجديد يتولى التحديث */
@@ -3506,7 +3506,7 @@ document.addEventListener("click",function(e){if(!e.target.closest("#top-user-bt
 function go(){mergePrices();try{if(SB.sess)localStorage.setItem("sbme",JSON.stringify({me:me}))}catch(e){}$("lg").style.display=me?"none":"flex";if(!ready||!me)return;var h=(location.hash||"#home").slice(1),p=PAGES.filter(function(x){return x[0]==h})[0];if(!p){p=PAGES[0];h="home"}
  var act0=document.activeElement;if(act0&&/INPUT|SELECT|TEXTAREA/.test(act0.tagName)&&act0.type!="file"&&document.activeElement.closest&&document.activeElement.closest("form")&&$("v").contains(act0))return;
  try{$("v").innerHTML=V[h]()}catch(err){console.error("[page:"+h+"]",err);$("v").innerHTML='<div class="card ux-err"><h3>⚠️ تعذّر عرض هذه الصفحة</h3><p class="note">حدث خطأ غير متوقع أثناء تجهيز الصفحة. بياناتك لم تتغيّر.</p><div class="row"><button class="btn" onclick="location.reload()">إعادة التحميل</button><a class="btn g" href="#home" style="text-decoration:none">الرئيسية</a></div></div>'}
- buildTopBar(h,p);setTimeout(function(){navScroll(h)},0);
+ buildTopBar(h,p);setTimeout(function(){navScroll(h);if(typeof ntfPaint=="function")ntfPaint();},0);
  $("nav").innerHTML='<div class="logo">'+NOVA_MARK+'<div><b>NOVA Clean</b><small>\u0644\u0648\u062D\u0629 \u0627\u0644\u062A\u062D\u0643\u0645</small></div></div>'+PAGES.filter(function(x){if(x[0]=="log")return isSup5();if(x[0]=="supervisors")return(typeof isVip==="function"&&isVip());if(x[0]=="teammanage")return(typeof canManageTeam==="function"&&canManageTeam());return true}).map(function(x){return '<a href="#'+x[0]+'" class="'+(x[0]==h?"on":"")+'">'+navLbl(x)+'</a>'}).join("")+'<div class="sp"></div><button class="tg" onclick="tg()">\uD83C\uDF19 \u0627\u0644\u0648\u0636\u0639 \u0627\u0644\u0644\u064A\u0644\u064A</button>'}
 var NAV_ICONS={home:"🏠",tasks:"✅",parts:"🔧",cost:"💰",inst:"🛠️",robot:"🤖",tests:"🧪",attendance:"🗓️",log:"📜",team:"👥",supervisors:"👑",teammanage:"🛡️"},NAV_LAST="";
 function navLbl(x){var t=String(x[1]).replace(/^[^\u0600-\u06FFA-Za-z0-9]+/,"").trim();return '<span class="ni">'+(NAV_ICONS[x[0]]||"•")+'</span><span class="nl">'+t+'</span>'}
