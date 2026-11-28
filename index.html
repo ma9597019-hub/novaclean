@@ -1755,7 +1755,7 @@ function mcSetDue(i){
  var n=mcMembers()[i];if(!n)return;
  var raw=$("mcd"+i)?$("mcd"+i).value.trim():"",v=raw===""?null:mcNum(raw);
  if(v!==null&&(isNaN(v)||v<0)){toast("أدخل مبلغًا صحيحًا (صفر أو أكبر)");return}
- mcSave(n,{due:v},"حدّد المطلوب من «"+n+"»: "+(v==null?"غير محدد":fm(v)+EG))
+ mcSave(n,{due:v,reason:($("mcr"+i)||{}).value||"",due_date:($("mcdd"+i)||{}).value||""},"حدّد المطلوب من «"+n+"»: "+(v==null?"غير محدد":fm(v)+EG))
  .then(function(ok){
   if(!ok){toast("⚠️ لم يُحفظ المطلوب — أعد المحاولة");return}
   var rl=(db&&SB.reload)?SB.reload("mcost"):Promise.resolve();
@@ -1806,7 +1806,7 @@ function mcModal(i){
   :'<p class="note">لا توجد دفعات مسجّلة بعد.</p>';
  var lg=(m.log||[]).slice().sort(function(a,b){return b.ts-a.ts}).slice(0,40);
  var lh=lg.length?lg.map(function(l){return'<div class="upd">'+esc(l.t)+'<small>'+dt(l.ts)+' · '+esc(l.by||"—")+'</small></div>'}).join(""):'<p class="note">لا يوجد سجل بعد.</p>';
- var admin=adm?'<div class="card" style="padding:12px"><h3 style="margin-bottom:8px">تحديد المطلوب</h3><div class="row"><input id="mcd'+i+'" type="number" min="0" step="any" value="'+(m.due==null?"":m.due)+'" placeholder="المبلغ المطلوب (ج.م)"><button class="btn" onclick="mcSetDue('+i+')">حفظ</button><button class="btn g" onclick="mcDueUndo('+i+')">إلغاء</button></div></div>'
+ var admin=adm?'<div class="card" style="padding:12px"><h3 style="margin-bottom:8px">تحديد المطلوب</h3><div class="row"><input id="mcd'+i+'" type="number" min="0" step="any" value="'+(m.due==null?"":m.due)+'" placeholder="المبلغ المطلوب (ج.م)"><input id="mcr'+i+'" placeholder="سبب/وصف المبلغ" value="'+esc(m.reason||"")+'"><input id="mcdd'+i+'" type="date" title="تاريخ الاستحقاق" value="'+esc(m.due_date||"")+'"><button class="btn" onclick="mcSetDue('+i+')">حفظ</button><button class="btn g" onclick="mcDueUndo('+i+')">إلغاء</button></div></div>'
   +'<div class="card" style="padding:12px"><h3 style="margin-bottom:8px">تسجيل دفعة جديدة</h3><div class="row" style="flex-wrap:wrap"><input id="mp_a" type="number" min="0.01" step="any" placeholder="المبلغ (ج.م)"><input id="mp_d" type="date" value="'+new Date().toISOString().slice(0,10)+'"><input id="mp_n" placeholder="ملاحظة (اختياري)"><button class="btn" id="mp_btn" onclick="mcAddPay('+i+')">تسجيل الدفعة</button></div></div>'
   +'<div class="card" style="padding:12px"><h3 style="margin-bottom:8px">ملاحظات المشرف</h3><textarea id="mc_nt" rows="2" style="width:100%">'+esc(m.nt||"")+'</textarea><div class="row" style="margin-top:8px"><button class="btn" onclick="mcSaveNt('+i+')">حفظ الملاحظات</button></div></div>':'';
  var paidStamp=(s.k==="ok"||s.k==="ov")
@@ -2225,6 +2225,7 @@ function mTick(){
 
 /* ===== قسم الغياب والحضور ===== */
 if(!D.attendance)D.attendance=[];if(!D.att_meetings)D.att_meetings=[];
+function attMeetField(d,k){var m=(D.att_meetings||[]).filter(function(x){return x.meeting_date==d})[0];return m&&m[k]||""}
 function attTime(d){var m=(D.att_meetings||[]).filter(function(x){return x.meeting_date==d})[0];return m&&m.meeting_time||""}
 function attDT(d){return esc(d||"—")+(attTime(d)?' <small>'+esc(attTime(d))+'</small>':'')}
 
@@ -2346,6 +2347,8 @@ function attView(){
      +'</select>'
      +'<input type="date" id="att_date_new" placeholder="أو اكتب تاريخًا جديدًا" value="'+(ATT_SEL_DATE&&existDates.indexOf(ATT_SEL_DATE)<0?ATT_SEL_DATE:"")+'" style="flex:1" onchange="attPickDate(this.value)">'
      +'<input type="time" id="att_time_new" title="وقت المقابلة" value="'+esc(attTime(ATT_SEL_DATE))+'" style="flex:1">'
+     +'<input id="att_loc_new" placeholder="المكان أو رابط المقابلة" value="'+esc(attMeetField(ATT_SEL_DATE,"location"))+'" style="flex:1">'
+     +'<input id="att_person_new" placeholder="الشخص المقابَل (اختياري)" value="'+esc(attMeetField(ATT_SEL_DATE,"person"))+'" style="flex:1">'
      +'</div></label>'
      +'<div style="display:flex;align-items:flex-end">'
      +'<button class="btn" onclick="attSetDate()" style="height:38px">تحديد الموعد</button>'
@@ -2499,7 +2502,8 @@ async function attSetDate(){
   if(!v.match(/^\d{4}-\d{2}-\d{2}$/)){toast("صيغة التاريخ غير صحيحة (YYYY-MM-DD)");return}
   var tm=($("att_time_new")||{}).value||"";
   if(tm&&!/^\d{2}:\d{2}$/.test(tm)){toast("صيغة الوقت غير صحيحة");return}
-  if(tm&&tm!==attTime(v)){var ok=await put("attendance",{id:"mt"+v,kind:"meeting",meeting_date:v,meeting_time:tm,recorded_by:me||"",created_at:Date.now(),updated_at:Date.now()});if(!ok)return;act("👥 حدّد موعد مقابلة "+v+" الساعة "+tm)}
+  var loc=(($("att_loc_new")||{}).value||"").trim(),per=(($("att_person_new")||{}).value||"").trim();
+  if(tm&&(tm!==attTime(v)||loc!==attMeetField(v,"location")||per!==attMeetField(v,"person"))){var ok=await put("attendance",{id:"mt"+v,kind:"meeting",meeting_date:v,meeting_time:tm,location:loc,person:per,recorded_by:me||"",created_at:Date.now(),updated_at:Date.now()});if(!ok)return;act("👥 حدّد موعد مقابلة "+v+" الساعة "+tm)}
   ATT_SEL_DATE=v;
   ATT_BATCH={};
   go()
@@ -3474,6 +3478,10 @@ function ntfItems(){var out=[],td=new Date().toISOString().slice(0,10),soon=new 
   if(t.due&&t.due<td)out.push({id:"od:"+t.id+":"+t.due,i:"🔴",t:"مهمة متأخرة: "+t.n,s:"موعد التسليم "+t.due,h:"#tasks",k:"od"});
   else if(t.due&&t.due<=soon)out.push({id:"ds:"+t.id+":"+t.due,i:"🟠",t:"موعد تسليم قريب: "+t.n,s:"موعد التسليم "+t.due,h:"#tasks",k:"ds"})});
  attDates().filter(function(d){return d>=td&&d<=wk}).sort().forEach(function(d){var tm=attTime(d),n=Math.round((new Date(d)-new Date(td))/864e5);out.push({id:"mt:"+d+":"+tm,i:"🗓",t:"مقابلة "+(n==0?"اليوم":n==1?"غدًا":"بعد "+n+" أيام")+(tm?" الساعة "+tm:""),s:d,h:"#attendance",k:"mt"})});
+  /* تذكير المقابلة: خلال 24 ساعة، وتذكير عاجل خلال ساعة (يتولّد من مواعيد المقابلات المخزّنة) */
+  attDates().forEach(function(d){var tm=attTime(d);if(!tm||!/^\d{1,2}:\d{2}/.test(tm))return;var p=tm.split(":"),w=new Date(d+"T"+("0"+p[0]).slice(-2)+":"+("0"+p[1]).slice(-2)+":00"),df=w-Date.now();if(isNaN(df)||df<=0||df>864e5)return;
+   if(df<=36e5)out.push({id:"mt1:"+d+":"+tm,i:"⏰",t:"مقابلة خلال "+Math.max(1,Math.round(df/6e4))+" دقيقة",s:d+" · الساعة "+tm,h:"#attendance",ts:Date.now(),k:"ds"});
+   else out.push({id:"mt24:"+d+":"+tm,i:"⏰",t:"تذكير: مقابلة بعد "+Math.round(df/36e5)+" ساعة",s:d+" · الساعة "+tm,h:"#attendance",ts:Date.now(),k:"mt"})});
  /* إشعارات المطلوب المالي: يرى الشخص إشعاراً لما يتحدد مطلوبه */
  if(me){var myMc=D.mcost&&D.mcost.filter(function(x){return x.id===me})[0];
   if(myMc&&myMc.due!=null){
@@ -4651,7 +4659,51 @@ body:has(#lg[style*="flex"]) #ux-pal-btn,body:has(#md.on) #ux-pal-btn{display:no
  var pb=document.createElement("button");pb.id="ux-pal-btn";pb.type="button";pb.title="بحث سريع (Ctrl+K)";pb.setAttribute("aria-label","بحث سريع");pb.textContent="🔍";pb.onclick=palOpen;document.body.appendChild(pb);
  /* إتاحة: تمييز الصفحة الحالية لقارئات الشاشة */
  var nv=document.getElementById("nav");if(nv)new MutationObserver(function(){nv.querySelectorAll("a").forEach(function(a){a.classList.contains("on")?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current")})}).observe(nv,{childList:true,subtree:true,attributes:true,attributeFilter:["class"]});
+ var seenU={};setInterval(function(){try{if(!me||document.hidden||typeof ntfItems!="function")return;var it=ntfItems(),rd=ntfRead(),un=it.filter(function(x){return rd.indexOf(x.id)<0}),b=document.querySelector("#ntf-wrap .ntf-b");
+  un.forEach(function(x){if(x.id.indexOf("mt1:")==0&&!seenU[x.id]){seenU[x.id]=1;toast("⏰ "+x.t)}});
+  if(b&&!(typeof NTF_OPEN!="undefined"&&NTF_OPEN)){var c=b.querySelector(".ntf-c");if(un.length){if(!c){c=document.createElement("span");c.className="ntf-c";b.appendChild(c)}c.textContent=un.length>99?"99+":un.length}else if(c)c.remove()}}catch(e){}},60000);
 })();
+</script>
+<script>
+/* ===== Notification Center (server-driven: جدول notifications + Realtime + Push) ===== */
+var NTD={rows:[],tab:"all",me:"",ch:null,busy:false},NTF_VAPID="";/* ضع مفتاح VAPID العام هنا لتفعيل Push */
+(function(){var s=document.createElement("style");s.textContent=".nx-t{display:flex;gap:4px;padding:6px 8px;border-bottom:1px solid var(--bd);flex-wrap:wrap}.nx-t button{border:0;border-radius:14px;padding:3px 10px;font-size:12px;cursor:pointer;background:var(--soft);color:var(--mut)}.nx-t button.on{background:var(--pri);color:#fff}.nx-i{display:flex;gap:8px;padding:10px;border-bottom:1px solid var(--bd);cursor:pointer;border-inline-start:3px solid transparent}.nx-i.un{background:rgba(59,130,246,.08)}.nx-i.mt{border-inline-start-color:#3b82f6}.nx-i.fn{border-inline-start-color:#22a06b}.nx-i.urgent{border-inline-start-color:#f59e0b}.nx-i.overdue{border-inline-start-color:#ef4444}.nx-b{flex:1;min-width:0}.nx-b b{display:block;font-size:13px}.nx-b span{display:block;font-size:12px;color:var(--mut);white-space:pre-line;margin-top:2px}.nx-b small{font-size:11px;color:var(--mut)}.nx-x{border:0;background:none;cursor:pointer;color:var(--mut);font-size:14px}.nx-f{display:flex;gap:6px;padding:8px;flex-wrap:wrap}";document.head.appendChild(s)})();
+function ntfLoad(){if(!window.SB||!SB.c||!SB.sess||!me||NTD.busy)return;NTD.busy=true;
+ SB.c.from("notifications").select("*").order("created_at",{ascending:false}).limit(200).then(function(r){NTD.busy=false;if(r.error){console.warn("notifications:",r.error.message);return}NTD.rows=r.data||[];ntfPaint()},function(){NTD.busy=false});
+ if(!NTD.ch||NTD.me!==me){if(NTD.ch)try{SB.c.removeChannel(NTD.ch)}catch(e){}NTD.me=me;
+  NTD.ch=SB.c.channel("ntf-"+Date.now()).on("postgres_changes",{event:"*",schema:"public",table:"notifications"},function(p){
+   if(p.eventType=="INSERT"&&p.new){if(!NTD.rows.some(function(x){return x.id==p.new.id})){NTD.rows.unshift(p.new);try{toast((p.new.priority=="normal"?"🔔 ":"❗ ")+p.new.title)}catch(e){}
+     if(document.hidden&&"Notification" in window&&Notification.permission=="granted")try{new Notification(p.new.title,{body:(p.new.body||"").slice(0,120)})}catch(e){}}}
+   else if(p.eventType=="UPDATE"&&p.new){NTD.rows=NTD.rows.map(function(x){return x.id==p.new.id?p.new:x})}
+   else if(p.eventType=="DELETE"&&p.old){NTD.rows=NTD.rows.filter(function(x){return x.id!=p.old.id})}
+   ntfPaint()}).subscribe()}}
+function ntfPaint(){var w=document.getElementById("ntf-wrap");if(w)w.outerHTML=ntfHtml(true)}
+function ntfItems(){return NTD.rows.map(function(x){return{id:x.id,i:x.category=="meeting"?"🗓":"💰",t:x.title,s:x.body||"",h:x.link,k:x.priority=="overdue"?"od":x.priority=="urgent"?"ds":x.category=="finance"?"mc":"mt"}})}
+function ntfRead(){return NTD.rows.filter(function(x){return x.read_at}).map(function(x){return x.id})}
+function ntfMark(ids){var now=new Date().toISOString(),n=ids.filter(function(i){return NTD.rows.some(function(x){return x.id==i&&!x.read_at})});if(!n.length)return;
+ NTD.rows.forEach(function(x){if(n.indexOf(x.id)>=0)x.read_at=now});
+ if(SB.c)SB.c.from("notifications").update({read_at:now}).in("id",n).then(function(r){if(r.error)console.warn(r.error.message)})}
+function ntfT(t,e){if(e)e.stopPropagation();NTD.tab=t;ntfPaint();var p=document.getElementById("ntf-p");if(p)p.style.display="block"}
+function ntfAll(){ntfMark(NTD.rows.map(function(x){return x.id}));ntfPaint();var p=document.getElementById("ntf-p");if(p)p.style.display="block"}
+function ntfOne(id){var x=NTD.rows.filter(function(r){return r.id==id})[0];if(!x)return;ntfMark([id]);NTF_OPEN=false;if(x.link&&location.hash!=x.link)location.hash=x.link;else go()}
+function ntfDel(id,e){e.stopPropagation();NTD.rows=NTD.rows.filter(function(x){return x.id!=id});SB.c.from("notifications").delete().eq("id",id).then(function(){});ntfPaint();var p=document.getElementById("ntf-p");if(p)p.style.display="block"}
+function ntfClean(e){e.stopPropagation();var ids=NTD.rows.filter(function(x){return x.read_at}).map(function(x){return x.id});if(!ids.length)return;NTD.rows=NTD.rows.filter(function(x){return !x.read_at});SB.c.from("notifications").delete().in("id",ids).then(function(){});ntfPaint();var p=document.getElementById("ntf-p");if(p)p.style.display="block"}
+function ntfB64(s){var p="=".repeat((4-s.length%4)%4),b=(s+p).replace(/-/g,"+").replace(/_/g,"/"),r=atob(b);return Uint8Array.from(r,function(c){return c.charCodeAt(0)})}
+async function ntfPush(e){if(e)e.stopPropagation();try{
+ if(!("Notification" in window)||!("serviceWorker" in navigator)||!("PushManager" in window)){toast("المتصفح لا يدعم Push");return}
+ var pm=await Notification.requestPermission();if(pm!="granted"){toast("لم يتم السماح بالإشعارات");return}
+ if(!NTF_VAPID){toast("تم تفعيل إشعارات التطبيق. لتفعيل Push ضع مفتاح VAPID في NTF_VAPID");return}
+ var reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ntfB64(NTF_VAPID)}),j=sub.toJSON();
+ var r=await SB.c.from("push_subscriptions").upsert({member:me,endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth},{onConflict:"endpoint"});
+ toast(r.error?"تعذّر حفظ الاشتراك":"تم تفعيل Push ✓")}catch(x){toast("تعذّر تفعيل Push: "+(x.message||x))}}
+function ntfHtml(keep){if(!me)return"";if(!keep&&NTD.me!==me)ntfLoad();
+ var rows=NTD.rows,un=rows.filter(function(x){return !x.read_at}).length,t=NTD.tab,
+ f=rows.filter(function(x){return t=="all"||(t=="meeting"&&x.category=="meeting")||(t=="finance"&&x.category=="finance")||(t=="urgent"&&x.priority!="normal")}),
+ tabs=[["all","الكل"],["meeting","🗓 المقابلات"],["finance","💰 المالية"],["urgent","❗ عاجلة/متأخرة"]].map(function(a){return'<button class="'+(t==a[0]?"on":"")+'" onclick="ntfT(\''+a[0]+'\',event)">'+a[1]+'</button>'}).join("");
+ var list=f.length?f.map(function(x){return'<div class="nx-i '+(x.priority!="normal"?x.priority:x.category=="meeting"?"mt":"fn")+(x.read_at?"":" un")+'" onclick="ntfOne(\''+x.id+'\')"><span style="font-size:18px">'+(x.category=="meeting"?"🗓":"💰")+'</span><div class="nx-b"><b>'+esc(x.title)+'</b><span>'+esc(x.body||"")+'</span><small>'+new Date(x.created_at).toLocaleString("ar-EG")+'</small></div><button class="nx-x" title="حذف" onclick="ntfDel(\''+x.id+'\',event)">✕</button></div>'}).join(""):'<p class="note" style="text-align:center;padding:18px">لا توجد إشعارات</p>';
+ return'<div class="ntf" id="ntf-wrap"><button class="ntf-b" onclick="ntfToggle(event)" aria-label="الإشعارات" title="الإشعارات">🔔'+(un?'<span class="ntf-c">'+(un>99?"99+":un)+'</span>':'')+'</button><div class="ntf-p" id="ntf-p" style="display:'+(NTF_OPEN?"block":"none")+'" onclick="event.stopPropagation()"><div class="ntf-h"><b>مركز الإشعارات'+(un?' ('+un+')':'')+'</b>'+(un?'<button class="pill s-p" onclick="ntfAll()">تحديد الكل كمقروء</button>':'')+'</div><div class="nx-t">'+tabs+'</div>'+list+'<div class="nx-f"><button class="pill s-b" onclick="ntfPush(event)">🔔 تفعيل إشعارات المتصفح</button><button class="pill s-n" onclick="ntfClean(event)">🗑 حذف المقروءة</button></div></div></div>'}
+function ntfToggle(e){e.stopPropagation();NTF_OPEN=!NTF_OPEN;if(NTF_OPEN)ntfLoad();go()}
+setInterval(function(){if(me&&!document.hidden)ntfLoad()},120000);
 </script>
 </body>
 </html>
