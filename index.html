@@ -4551,5 +4551,33 @@ async function avRemove(n){
  avLocal(n,"");delStored(old,false);act("أزال صورة الملف الشخصي"+(n!=me?" لـ "+n:""));
  closeM();toast("تمت إزالة الصورة");go()}
 </script>
+<style id="ux-layer">
+/* ===== طبقة تحسين الواجهة (UX layer): إضافات آمنة لا تغيّر البيانات أو المنطق ===== */
+html{scroll-behavior:smooth;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+:focus-visible{outline:2px solid var(--pri);outline-offset:2px;border-radius:6px}
+.btn,.pill,.card,.inst-post,aside a{transition:transform .18s ease,box-shadow .18s ease,background-color .18s ease,opacity .18s ease,border-color .18s ease}
+.btn:active,.pill:active{transform:scale(.97)}
+button:disabled,.btn:disabled{opacity:.55;cursor:not-allowed}
+@keyframes uxIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes uxToast{from{opacity:0;transform:translate(-50%,14px)}to{opacity:1;transform:translate(-50%,0)}}
+.card,.inst-post{animation:uxIn .35s ease both}
+.inst-post{content-visibility:auto;contain-intrinsic-size:auto 260px}
+#toast{animation:uxToast .25s ease both;box-shadow:0 10px 30px rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.12)}
+@media(hover:hover){.card:hover{box-shadow:0 8px 26px rgba(15,27,61,.10)}.btn:hover{filter:brightness(1.07)}.tbl tr:hover td{background:var(--soft)}}
+@media(pointer:coarse){.btn,.pill,select{min-height:42px}input,select,textarea{font-size:16px}}
+@media(max-width:700px){.wrap .tbl{min-width:520px}.card{padding:13px}}
+.tbl th{position:sticky;top:0;background:var(--card)}
+.wrap{-webkit-overflow-scrolling:touch}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
+<script id="ux-layer-js">
+(function(){
+ /* إتاحة قراءة التنبيهات لقارئات الشاشة */
+ var t=document.getElementById("toast");if(t){t.setAttribute("role","status");t.setAttribute("aria-live","polite")}
+ /* تنبيه فوري عند انقطاع/عودة الإنترنت */
+ addEventListener("offline",function(){try{toast("انقطع الاتصال بالإنترنت — لن يتم الحفظ حتى يعود")}catch(e){}});
+ addEventListener("online",function(){try{toast("عاد الاتصال بالإنترنت ✓")}catch(e){}});
+})();
+</script>
 </body>
 </html>
