@@ -1463,7 +1463,7 @@ home:function(){
  if(soon.length)AL.push(["w","مهام يقترب موعد تسليمها خلال ٧ أيام: "+fm(soon.length),"#tasks"]);
  if(np&&pcnt[0])AL.push(["w","مكونات لم يتم شراؤها: "+fm(pcnt[0])+" من "+fm(np),"#parts"]);
  if(np&&np-pcnt[3])AL.push(["w","مكونات لم يتم تنفيذها: "+fm(np-pcnt[3])+" من "+fm(np),"#parts"]);
- var fcf=cfg(),fpaid=D.exp.reduce(function(a,e){return a+paidOf(e)},0),fac=fpaid+legacy(),fdue=D.exp.reduce(function(a,e){return a+totOf(e)-paidOf(e)},0),fut=fcf.total?pc(fac,fcf.total):0;
+ var fcf=cfg(),fpaid=D.exp.reduce(function(a,e){return a+paidOf(e)},0),fac=fpaid,fdue=D.exp.reduce(function(a,e){return a+totOf(e)-paidOf(e)},0),fut=fcf.total?pc(fac,fcf.total):0;
  if(fcf.total&&fut>=100)AL.push(["n","تم تجاوز الميزانية الكلية","#cost"]);
  else if(fcf.total&&fut>=80)AL.push(["w","الصرف وصل "+fm(fut)+"٪ من الميزانية","#cost"]);
  if(fdue>0)AL.push(["w","مصروفات لم تُسدَّد بالكامل: "+fm(fdue)+EG,"#cost"]);
@@ -1493,10 +1493,10 @@ home:function(){
   +(np?'<div class="dn">'+donut(PS.map(function(s,i){return[s,pcnt[i],pcol[i]]}),fm(pc(done,np))+"٪","منفّذة",130)+'<div class="leg"><span><b>إجمالي المكونات: '+fm(np)+'</b></span>'+PS.map(function(s,i){return'<span><i style="background:'+pcol[i]+'"></i>'+s+': <b>'+fm(pcnt[i])+'</b></span>'}).join("")+'</div></div>':'<div class="hm-empty">لا توجد مكونات مسجّلة.</div>')
   +'<h4 style="margin:14px 0 8px;font-size:14px">أحدث المكونات المُحدَّثة</h4>'+(rec.length?rec.map(function(p){return'<div class="hm-t"><div>'+esc(p.n)+'<small>'+esc(p.imu||"")+' · '+dt(p.imts)+'</small></div><span class="pill '+PC[p.s]+'">'+PS[p.s]+'</span></div>'}).join(""):'<div class="hm-empty">لا توجد تحديثات موثّقة بصور بعد.</div>')+'</div>';
  /* finance — same formulas as the cost page */
- var cf=cfg(),paid=D.exp.reduce(function(a,e){return a+paidOf(e)},0),lg=legacy(),ac=paid+lg,due=D.exp.reduce(function(a,e){return a+totOf(e)-paidOf(e)},0),ut=cf.total?pc(ac,cf.total):0,uc=ut>=100?"#ef4444":ut>=80?"#f59e0b":"#2563eb";
+ var cf=cfg(),paid=D.exp.reduce(function(a,e){return a+paidOf(e)},0),ac=paid,due=D.exp.reduce(function(a,e){return a+totOf(e)-paidOf(e)},0),ut=cf.total?pc(ac,cf.total):0,uc=ut>=100?"#ef4444":ut>=80?"#f59e0b":"#2563eb";
  var fb=function(l,v){return'<div><span>'+l+'</span><b>'+v+'</b></div>'};
  h+='<div class="card"><div class="hm-h"><h3>الملخص المالي</h3><a class="hm-lnk" href="#cost">صفحة التكاليف ←</a></div>'
-  +(cf.total?'<div class="hm-fin">'+fb("الميزانية الكلية",fm(cf.total)+EG)+fb("المصروف الفعلي",fm(ac)+EG)+fb("المبالغ المدفوعة",fm(paid)+EG)+fb("غير المدفوعة",fm(due)+EG)+fb("المتبقي من الميزانية",fm(cf.total-ac)+EG)+fb("نسبة الاستهلاك",fm(ut)+"٪")+'</div><div class="hm-bar s" style="margin-top:12px"><i style="width:'+Math.min(100,ut)+'%;background:'+uc+'"></i></div>'+(ut>=100?'<div class="demo" style="border-color:#ef4444;background:rgba(239,68,68,.12)">🚨 تم تجاوز الميزانية الكلية</div>':ut>=80?'<div class="demo">⚠️ الصرف وصل '+fm(ut)+'٪ من الميزانية</div>':'')+(lg?'<p class="note" style="margin:8px 0 0">يشمل '+fm(lg)+EG+' من مكونات مُعلَّمة «تم الشراء» دون مصروف مرتبط.</p>':'')
+  +(cf.total?'<div class="hm-fin">'+fb("الميزانية الكلية",fm(cf.total)+EG)+fb("المصروف الفعلي",fm(ac)+EG)+fb("المبالغ المدفوعة",fm(paid)+EG)+fb("غير المدفوعة",fm(due)+EG)+fb("المتبقي من الميزانية",fm(cf.total-ac)+EG)+fb("نسبة الاستهلاك",fm(ut)+"٪")+'</div><div class="hm-bar s" style="margin-top:12px"><i style="width:'+Math.min(100,ut)+'%;background:'+uc+'"></i></div>'+(ut>=100?'<div class="demo" style="border-color:#ef4444;background:rgba(239,68,68,.12)">🚨 تم تجاوز الميزانية الكلية</div>':ut>=80?'<div class="demo">⚠️ الصرف وصل '+fm(ut)+'٪ من الميزانية</div>':'')+''
    :'<div class="demo">لم يتم تحديد الميزانية'+(own?' — حدّدها من صفحة التكاليف.':' — يحددها المسئول.')+'</div><div class="hm-fin" style="margin-top:10px">'+fb("المصروف الفعلي",fm(ac)+EG)+fb("غير المدفوعة",fm(due)+EG)+'</div>')+'</div></div>';
  /* robot + activity */
  var fd=hmFeed();
@@ -2029,7 +2029,7 @@ function catCalc(){
  function g(n){if(!M[n])M[n]={n:n,b:+C.cats[n]||0,spent:0,committed:0,cnt:0,d:desc[n]||""};return M[n]}
  C.list.forEach(g);
  D.exp.forEach(function(e){var c=g(e.c||"مصروفات أخرى");c.spent+=paidOf(e);c.committed+=totOf(e);c.cnt++});
- D.parts.forEach(function(p){if(linkedP(p.id))return;var c=g(pCat(p)),v=(+p.q||0)*(+p.u||0);c.committed+=v;if(p.s==1||p.s==3)c.spent+=v;c.cnt++});
+ D.parts.forEach(function(p){if(linkedP(p.id))return;var c=g(pCat(p)),v=(+p.q||0)*(+p.u||0);c.committed+=v;c.cnt++});
  return C.list.map(function(n){return M[n]}).concat(Object.keys(M).filter(function(n){return C.list.indexOf(n)<0}).map(function(n){return M[n]}))}
 
 /* الميزانية: كل تغيير يُسجَّل مع السبب والمشرف، ولا يُحذف شيء */
