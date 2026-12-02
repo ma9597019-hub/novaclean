@@ -1010,7 +1010,7 @@ function sub(c,seed){return db.collection(c).onSnapshot(function(sn){var a=sn.do
  if(c=="attendance"){D.att_meetings=a.filter(function(x){return x.kind=="meeting"});a=a.filter(function(x){return x.kind!="meeting"})}D[c]=a;go()},function(){})}
 async function boot(){seedData();
  try{await sbInit();db=sbDb();S=sbAI();await sbRestore()}catch(e){db=null;S=null;setTimeout(function(){toast("تعذّر الاتصال بـ Supabase: "+(e&&e.message||e))},300)}
- if(db){var keep={tasks:D.tasks,parts:D.parts};D.tasks=keep.tasks;D.parts=keep.parts;sub("tasks",1);sub("parts",1);sub("logs");sub("inst");sub("tests");sub("exp");sub("cfg");sub("attendance");MCS=true;sub("prices");sub("mcost")}
+ if(db){var keep={tasks:D.tasks,parts:D.parts};D.tasks=keep.tasks;D.parts=keep.parts;sub("tasks",1);sub("parts");sub("logs");sub("inst");sub("tests");sub("exp");sub("cfg");sub("attendance");MCS=true;sub("prices");sub("mcost")}
  ready=true;go();document.documentElement.classList.remove("bt")}
 /* auth */
 async function sha(s){var b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")}
