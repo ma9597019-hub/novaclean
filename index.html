@@ -2028,7 +2028,7 @@ function catCalc(){
  var C=cfg(),M={},desc=catDescMap();
  function g(n){if(!M[n])M[n]={n:n,b:+C.cats[n]||0,spent:0,committed:0,cnt:0,d:desc[n]||""};return M[n]}
  C.list.forEach(g);
- D.exp.forEach(function(e){var c=g(e.c||"مصروفات أخرى");c.spent+=paidOf(e);c.committed+=totOf(e);c.cnt++});
+ D.exp.forEach(function(e){var c=g(e.c||"مصروفات أخرى");c.spent+=totOf(e);c.committed+=totOf(e);c.cnt++});
  D.parts.forEach(function(p){if(linkedP(p.id))return;var c=g(pCat(p)),v=(+p.q||0)*(+p.u||0);c.committed+=v;c.cnt++});
  return C.list.map(function(n){return M[n]}).concat(Object.keys(M).filter(function(n){return C.list.indexOf(n)<0}).map(function(n){return M[n]}))}
 
@@ -2835,17 +2835,7 @@ function expRowsHtml(){
 function expBody(){var e=$("nv-exp");if(e)e.innerHTML=expRowsHtml()}
 function expTableBox(){
  var cats=cfg().list,pays=[];D.exp.forEach(function(e){if(e.pay&&pays.indexOf(e.pay)<0)pays.push(e.pay)});
- var allTotal=D.exp.reduce(function(a,e){return a+totOf(e)},0);
- var allPaid=D.exp.reduce(function(a,e){return a+paidOf(e)},0);
- var allDue=allTotal-allPaid;
- var summaryBar='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:14px">'
-  +'<div style="background:rgba(249,115,22,.08);border:1px solid rgba(249,115,22,.2);border-radius:10px;padding:10px 14px"><div style="font-size:11px;color:#f97316;margin-bottom:3px">🧾 إجمالي المصروفات</div><div style="font-weight:800;font-size:1.1rem;color:#f97316">'+fm(allTotal)+' ج.م</div></div>'
-  +'<div style="background:rgba(34,160,107,.08);border:1px solid rgba(34,160,107,.2);border-radius:10px;padding:10px 14px"><div style="font-size:11px;color:#22a06b;margin-bottom:3px">✅ المدفوع فعلياً</div><div style="font-weight:800;font-size:1.1rem;color:#22a06b">'+fm(allPaid)+' ج.م</div></div>'
-  +'<div style="background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);border-radius:10px;padding:10px 14px"><div style="font-size:11px;color:#ef4444;margin-bottom:3px">⏳ المتبقي غير المدفوع</div><div style="font-weight:800;font-size:1.1rem;color:#ef4444">'+fm(allDue)+' ج.م</div></div>'
-  +'<div style="background:var(--soft);border:1px solid var(--bd);border-radius:10px;padding:10px 14px"><div style="font-size:11px;color:var(--mut);margin-bottom:3px">📋 عدد العمليات</div><div style="font-weight:800;font-size:1.1rem;color:var(--tx)">'+fm(D.exp.length)+' عملية</div></div>'
-  +'</div>';
  return '<div class="box"><div class="row" style="border:0;padding:0 0 10px;flex-wrap:wrap"><h3 style="margin:0">المصروفات</h3><span class="muted">'+fm(D.exp.length)+' عملية</span></div>'
- +summaryBar
  +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">'
  +'<input type="search" placeholder="🔍 ابحث بالاسم أو المورد" value="'+esc(EXF.q)+'" oninput="EXF.q=this.value;expBody()" style="flex:1;min-width:160px;background:#0b1226;color:#e8edfb;border:1px solid #223058;border-radius:8px;padding:8px">'
  +'<select onchange="EXF.c=this.value;expBody()" style="background:#0b1226;color:#e8edfb;border:1px solid #223058;border-radius:8px;padding:8px"><option value="">كل الفئات</option>'+cats.map(function(n){return'<option'+(EXF.c==n?' selected':'')+'>'+esc(n)+'</option>'}).join("")+'</select>'
