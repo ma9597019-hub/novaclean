@@ -2990,29 +2990,18 @@ async function partDel(id){
   var pOk=true;if((D.prices||[]).some(function(x){return x.id==id}))pOk=await rm("prices",id);
   act("حذف مكونًا «"+p.n+"»");if(pOk)toast("تم حذف المكون بنجاح ✓")}
 /* ===== ربط المكونات بالميزانية: خصم تلقائي عند «تم الشراء» ===== */
-var PSYNC={},SYNC_READY=false;
-setTimeout(function(){SYNC_READY=true},6000);
 function isBought(p){return p.s==1||p.s==3}
-function syncPurchases(){
- if(!SYNC_READY||!isCostAdmin()||!me)return;
- D.parts.forEach(function(p){
-  var bought=isBought(p),e=D.exp.filter(function(x){return x.pid==p.id})[0];
-  if(bought&&!e){
-   if(PSYNC[p.id])return; PSYNC[p.id]=1;
-   /* الخصم من المصروفات (exp) فقط — ولا يؤثر على تحصيل الفريق (mcost) */
-   put("exp",{id:"e"+Date.now()+Math.floor(Math.random()*99),n:p.n,c:pCat(p),q:+p.q||1,u:+p.u||0,d:new Date().toISOString().slice(0,10),s:"",m:"مكونات",pay:"",ds:"شراء مكوّن من قسم المكونات",st:"p",pa:0,pid:p.id,nt:"خُصم تلقائيًا عند تغيير حالة المكوّن إلى «"+PS[p.s]+"»",img:"",ts:Date.now(),w:"النظام",auto:true});
-   act("💰 خصم «"+p.n+"» من الميزانية تلقائيًا");
-   return}
-  if(bought&&e&&e.auto){
-   if((e.q!=p.q||e.u!=p.u||e.n!=p.n)&&!PSYNC[p.id]){PSYNC[p.id]=1;put("exp",Object.assign({},e,{n:p.n,c:pCat(p),q:+p.q||1,u:+p.u||0}));act("💰 حدّث خصم «"+p.n+"» بعد تعديل السعر أو الكمية")}
-   else if(!(e.q!=p.q||e.u!=p.u||e.n!=p.n))delete PSYNC[p.id];
-   return}
-  if(!bought&&e&&e.auto){
-   if(PSYNC[p.id])return; PSYNC[p.id]=1;
-   rm("exp",e.id,{quiet:true}).then(function(k){if(k)act("💰 أُلغي خصم «"+p.n+"» لأن حالته لم تعد «تم الشراء»")});
-   return}
-  delete PSYNC[p.id]})}
-setInterval(syncPurchases,2000);
+function syncPurchases(){/* تم إيقاف الخصم التلقائي من المكونات */}
+/* حذف المصروفات التلقائية القديمة (auto:true) مرة واحدة عند التحميل */
+var AUTO_CLEANED=false;
+function cleanAutoExp(){
+ if(AUTO_CLEANED||!db||!me||!isCostAdmin())return;
+ AUTO_CLEANED=true;
+ var autos=(D.exp||[]).filter(function(e){return e.auto});
+ if(!autos.length)return;
+ autos.forEach(function(e){rm("exp",e.id,{quiet:true})});
+ act("💰 حذف "+autos.length+" مصروف تلقائي من المكونات");}
+setTimeout(function(){cleanAutoExp()},8000);
 var LB=false;
 function lclr(){var m=$("le");if(m){m.className="lgm";m.textContent=""}["lu","lp"].forEach(function(i){var e=$(i);if(e)e.classList.remove("bad")})}
 function lerr(id,msg){var m=$("le"),c=document.querySelector(".lgc");m.className="lgm er";m.textContent=msg;if(id)$(id).classList.add("bad");if(c){c.classList.remove("shake");void c.offsetWidth;c.classList.add("shake")}if(id)$(id).focus()}
