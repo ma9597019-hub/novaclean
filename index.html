@@ -2759,6 +2759,9 @@ function expTableBox(){
  +'<input type="date" value="'+EXF.from+'" onchange="EXF.from=this.value;expBody()" style="background:#0b1226;color:#e8edfb;border:1px solid #223058;border-radius:8px;padding:7px">'
  +'<input type="date" value="'+EXF.to+'" onchange="EXF.to=this.value;expBody()" style="background:#0b1226;color:#e8edfb;border:1px solid #223058;border-radius:8px;padding:7px">'
  +'</div><div class="wrapx"><table><tr><th>المصروف</th><th>الفئة</th><th>التاريخ</th><th>الدافع / الطريقة</th><th>المبلغ</th><th>الفاتورة</th><th>ملاحظات</th></tr><tbody id="nv-exp">'+expRowsHtml()+'</tbody></table></div></div>'}
+/* المستخدمون المسموح لهم برؤية سجل العمليات المالية وجدول المصروفات */
+var FINANCE_LOG_USERS=["محمد علي عنتر جلال","رامز طارق محمد","محمد ناصر عبدالحميد"];
+function isFinanceLogUser(){return FINANCE_LOG_USERS.indexOf(me)>=0}
 /* سجل العمليات المالية: يجمع عمليات الميزانية وتعديلات الأعضاء والمصروفات */
 function opsList(){
  var out=[];
@@ -2767,6 +2770,7 @@ function opsList(){
  D.logs.forEach(function(l){var t=l.t||"";if(t.indexOf("💰")!==0)return;if(/الميزانية|سجّل دفعة|حدّد المطلوب|عدّل دفعة|حدّث ملاحظات/.test(t))return;out.push({ts:l.ts||0,by:l.w||"",t:t.replace("💰 ",""),amt:null})});
  return out.sort(function(a,b){return b.ts-a.ts}).slice(0,60)}
 function opsBox(){
+ if(!isFinanceLogUser())return '';
  var L=opsList();
  return '<div class="box"><h3 style="margin:0 0 10px">سجل العمليات المالية</h3>'
  +(L.length?'<div class="wrapx"><table><tr><th>الوقت</th><th>بواسطة</th><th>العملية</th><th>القيمة</th></tr>'+L.map(function(x){return'<tr><td class="muted">'+dt(x.ts)+'</td><td>'+esc(x.by||"—")+'</td><td>'+esc(x.t)+'</td><td>'+(x.amt==null?'—':((x.amt>0?'+':'')+fm(x.amt)+' ج.م'))+'</td></tr>'}).join("")+'</table></div>':'<div class="empty">لا توجد عمليات مسجّلة بعد</div>')+'</div>'}
