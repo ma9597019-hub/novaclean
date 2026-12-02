@@ -2817,16 +2817,35 @@ function expRowsHtml(){
  var adm=isCostAdmin(),L=expFiltered();
  if(!D.exp.length)return '<tr><td colspan="7"><div class="empty">لا توجد مصروفات مسجّلة بعد</div></td></tr>';
  if(!L.length)return '<tr><td colspan="7"><div class="empty">لا توجد مصروفات تطابق البحث أو الفلاتر</div></td></tr>';
- return L.slice(0,100).map(function(e){
+ var shown=L.slice(0,100);
+ var filtTotal=L.reduce(function(a,e){return a+totOf(e)},0);
+ var filtPaid=L.reduce(function(a,e){return a+paidOf(e)},0);
+ var rows=shown.map(function(e){
   var att=e.img?'<a data-sp="'+esc(e.img)+'" href="#" target="_blank" style="color:#60a5fa">📎 فاتورة</a>':'<span class="muted">—</span>';
   return'<tr class="cl"'+(adm?' onclick="expM(\''+e.id+'\')"':'')+'><td><b>'+esc(e.n)+'</b>'+(e.ds?'<div class="muted">'+esc(e.ds)+'</div>':'')+'</td>'
   +'<td>'+esc(e.c||"—")+'</td><td class="muted">'+esc(e.d||"")+'</td><td>'+esc(e.pay||"—")+'<div class="muted">'+esc(e.m||"")+'</div></td>'
-  +'<td>'+fm(totOf(e))+' ج.م</td><td>'+att+'</td><td class="muted">'+esc(e.nt||"")+'</td></tr>'}).join("")
-  +(L.length>100?'<tr><td colspan="7" class="muted">تُعرض أول 100 نتيجة، ضيّق البحث لرؤية الباقي.</td></tr>':"")}
+  +'<td>'+fm(totOf(e))+' ج.م</td><td>'+att+'</td><td class="muted">'+esc(e.nt||"")+'</td></tr>';}).join("")
+  +(L.length>100?'<tr><td colspan="7" class="muted" style="text-align:center;padding:8px">تُعرض أول 100 نتيجة من '+fm(L.length)+' — ضيّق البحث لرؤية الباقي.</td></tr>':"")
+  +'<tr style="border-top:2px solid var(--pri,#2563eb);background:rgba(37,99,235,.07)">'
+  +'<td colspan="3" style="font-weight:700;color:var(--pri,#3b82f6);padding:9px 12px">الإجمالي'+(L.length<D.exp.length?' ('+fm(L.length)+' من '+fm(D.exp.length)+')':'')+'</td>'
+  +'<td style="color:var(--mut);font-size:12px">مدفوع: <b style="color:#22a06b">'+fm(filtPaid)+' ج.م</b></td>'
+  +'<td style="font-weight:800;color:var(--pri,#3b82f6);font-size:1.05rem">'+fm(filtTotal)+' ج.م</td>'
+  +'<td colspan="2"></td></tr>';
+}
 function expBody(){var e=$("nv-exp");if(e)e.innerHTML=expRowsHtml()}
 function expTableBox(){
  var cats=cfg().list,pays=[];D.exp.forEach(function(e){if(e.pay&&pays.indexOf(e.pay)<0)pays.push(e.pay)});
+ var allTotal=D.exp.reduce(function(a,e){return a+totOf(e)},0);
+ var allPaid=D.exp.reduce(function(a,e){return a+paidOf(e)},0);
+ var allDue=allTotal-allPaid;
+ var summaryBar='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:14px">'
+  +'<div style="background:rgba(249,115,22,.08);border:1px solid rgba(249,115,22,.2);border-radius:10px;padding:10px 14px"><div style="font-size:11px;color:#f97316;margin-bottom:3px">🧾 إجمالي المصروفات</div><div style="font-weight:800;font-size:1.1rem;color:#f97316">'+fm(allTotal)+' ج.م</div></div>'
+  +'<div style="background:rgba(34,160,107,.08);border:1px solid rgba(34,160,107,.2);border-radius:10px;padding:10px 14px"><div style="font-size:11px;color:#22a06b;margin-bottom:3px">✅ المدفوع فعلياً</div><div style="font-weight:800;font-size:1.1rem;color:#22a06b">'+fm(allPaid)+' ج.م</div></div>'
+  +'<div style="background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);border-radius:10px;padding:10px 14px"><div style="font-size:11px;color:#ef4444;margin-bottom:3px">⏳ المتبقي غير المدفوع</div><div style="font-weight:800;font-size:1.1rem;color:#ef4444">'+fm(allDue)+' ج.م</div></div>'
+  +'<div style="background:var(--soft);border:1px solid var(--bd);border-radius:10px;padding:10px 14px"><div style="font-size:11px;color:var(--mut);margin-bottom:3px">📋 عدد العمليات</div><div style="font-weight:800;font-size:1.1rem;color:var(--tx)">'+fm(D.exp.length)+' عملية</div></div>'
+  +'</div>';
  return '<div class="box"><div class="row" style="border:0;padding:0 0 10px;flex-wrap:wrap"><h3 style="margin:0">المصروفات</h3><span class="muted">'+fm(D.exp.length)+' عملية</span></div>'
+ +summaryBar
  +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">'
  +'<input type="search" placeholder="🔍 ابحث بالاسم أو المورد" value="'+esc(EXF.q)+'" oninput="EXF.q=this.value;expBody()" style="flex:1;min-width:160px;background:#0b1226;color:#e8edfb;border:1px solid #223058;border-radius:8px;padding:8px">'
  +'<select onchange="EXF.c=this.value;expBody()" style="background:#0b1226;color:#e8edfb;border:1px solid #223058;border-radius:8px;padding:8px"><option value="">كل الفئات</option>'+cats.map(function(n){return'<option'+(EXF.c==n?' selected':'')+'>'+esc(n)+'</option>'}).join("")+'</select>'
