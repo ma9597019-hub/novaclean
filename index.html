@@ -792,6 +792,12 @@ main{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))!important}
 #pwa-i{bottom:calc(80px + env(safe-area-inset-bottom,0px))!important}
 }
 </style>
+<style id="no-jitter">
+/* إلغاء الرعشة: كل إجراء يعيد رسم الصفحة، وكانت الأنيميشن تتكرر على كل الكروت */
+.card,.inst-post,#v *,.att-mem-card,.att-mem-card *{animation-name:none!important}
+#v .card,#v .inst-post{opacity:1!important;transform:none!important}
+.card:hover{transform:none!important}
+</style>
 </head>
 <body>
 <aside id="nav"></aside>
