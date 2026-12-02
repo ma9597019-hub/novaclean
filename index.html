@@ -956,7 +956,7 @@ function fm(n){return Number(n).toLocaleString("ar-EG")}
 function pc(a,b){return b?Math.round(a/b*100):0}
 function dt(ts){var d=new Date(ts);return d.toISOString().slice(0,10)+" "+d.toTimeString().slice(0,5)}
 function toast(m){var t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(function(){t.style.display="none"},4500)}
-function seedData(){D.tasks=[];D.parts=B0.map(function(b,i){return{id:"p"+(i+10),n:b[0],q:b[1],u:b[2],s:i<9?1:0}})}
+function seedData(){D.tasks=[];D.parts=[]}
 /* data layer: shared db when available, local memory otherwise */
 function saveMsg(e){var m=((e&&e.message)||"")+"",c=String((e&&e.code)||"");
  if(/jwt|expired|invalid token|PGRST30/i.test(m+" "+c))return SBM.exp;
