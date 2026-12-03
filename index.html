@@ -2943,6 +2943,25 @@ function costNew(){
  M.forEach(function(n){var m=mcOf(n);col+=mcPaid(m);if(m.due==null)nd++;else req+=m.due});
  
  var rem=total-spent,use=total?pc(spent,total):0,toC=req-col,teamLeft=col-spent,money=function(v){return fm(v)+' ج.م'};
+ /* === ربط التحصيل بشراء المكونات === */
+ var boughtCost=D.parts.filter(function(p){return p.s==1||p.s==3}).reduce(function(a,p){return a+(+p.q||0)*(+p.u||0)},0);
+ var colAfterBuy=col-boughtCost,colPctBuy=boughtCost>0?Math.min(100,Math.round(col/boughtCost*100)):100;
+ var buyAlert=boughtCost>col?'<div class="alert r" style="margin-bottom:10px">⚠️ تكلفة المكونات المشتراة ('+money(boughtCost)+') تتجاوز المحصّل من الفريق ('+money(col)+'). العجز: '+money(boughtCost-col)+'</div>':'';
+ var buyStatus=boughtCost<=col?'<span style="color:#22c55e;font-weight:700">✅ المحصّل يغطي المشتريات</span>':'<span style="color:#ef4444;font-weight:700">❌ المحصّل غير كافٍ</span>';
+ var buyBarW=Math.min(100,boughtCost>0?Math.round(col/boughtCost*100):100);
+ var buyBarCol=boughtCost>col?'#ef4444':boughtCost>col*0.8?'#f59e0b':'#22c55e';
+ var buyBox='<div class="box" style="border:1px solid '+(boughtCost>col?'#ef4444':'#22c55e')+'30">'
+  +'<h3 style="margin-bottom:12px">🔗 ربط التحصيل بشراء المكونات</h3>'
+  +buyAlert
+  +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px">'
+  +'<div class="box kp"><div><div class="muted">تكلفة المكونات المشتراة</div><b>'+money(boughtCost)+'</b><div class="muted">'+D.parts.filter(function(p){return p.s==1||p.s==3}).length+' مكون تم شراؤه أو تنفيذه</div></div><div class="ico" style="background:#f59e0b">🛒</div></div>'
+  +'<div class="box kp"><div><div class="muted">المحصّل من الفريق</div><b>'+money(col)+'</b><div class="muted">مدفوعات الأعضاء الفعلية</div></div><div class="ico" style="background:#4f46e5">⬇️</div></div>'
+  +'<div class="box kp"><div><div class="muted">المتبقي من المحصّل</div><b style="color:'+(colAfterBuy<0?'#ef4444':'#22c55e')+'">'+money(colAfterBuy)+'</b><div class="muted">'+(colAfterBuy<0?'عجز في التحصيل':'رصيد متاح بعد المشتريات')+'</div></div><div class="ico" style="background:'+(colAfterBuy<0?'#ef4444':'#22a06b')+'">💰</div></div>'
+  +'</div>'
+  +'<div style="margin-bottom:6px"><div class="row" style="border:0;padding:0;margin-bottom:4px"><span class="muted">نسبة تغطية المحصّل لتكلفة المشتريات</span><b>'+buyBarW+'%  '+buyStatus+'</b></div>'
+  +'<div class="bar"><i style="width:'+buyBarW+'%;background:'+buyBarCol+'"></i></div></div>'
+  +(D.parts.filter(function(p){return p.s==1||p.s==3}).length?'<details style="margin-top:10px"><summary style="cursor:pointer;font-size:13px;color:var(--mut)">تفاصيل المكونات المشتراة</summary><div class="wrapx" style="margin-top:8px"><table><tr><th>المكون</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th><th>الحالة</th></tr>'+D.parts.filter(function(p){return p.s==1||p.s==3}).map(function(p){return'<tr><td>'+esc(p.n)+'</td><td>'+fm(p.q)+'</td><td>'+fm(+p.u||0)+' ج.م</td><td>'+fm((+p.q||0)*(+p.u||0))+' ج.م</td><td><span class="pl" style="background:#1e2a5e;color:#93c5fd">'+PS[p.s]+'</span></td></tr>'}).join('')+'<tr style="font-weight:700"><td colspan="3">الإجمالي</td><td>'+money(boughtCost)+'</td><td></td></tr></table></div></details>':'<p class="muted" style="margin-top:8px">لا توجد مكونات مشتراة أو منفّذة بعد.</p>')
+  +'</div>';
  var PAL=nvcPal();
  /* بطاقات */
  var K=function(ic,bg,l,v,s){return'<div class="box kp"><div><div class="muted">'+l+'</div><b>'+v+'</b><div class="muted">'+(s||"")+'</div></div><div class="ico" style="background:'+bg+'">'+ic+'</div></div>'};
@@ -2950,7 +2969,8 @@ function costNew(){
  +K("🧾","#f97316","إجمالي المصروفات",money(spent),"مصروف فعلي في المشروع")
  +K("⬇️","#4f46e5","تم تحصيله من الفريق",money(col),"مدفوعات الأعضاء فقط")
  +K("👥","#7c3aed","متبقي التحصيل",money(Math.max(0,toC)),"المطلوب "+fm(req)+" — المحصّل "+fm(col))
- +K("🏦","#0ea5e9","المتبقي من أموال الفريق",'<span style="'+(teamLeft<0?'color:#ef4444':'')+'">'+money(teamLeft)+'</span>',teamLeft<0?"المصروف أكبر من المحصّل من الفريق":"المحصّل من الفريق − إجمالي المصروفات")+'</div>';
+ +K("🛒","#f59e0b","تكلفة المكونات المشتراة",money(boughtCost),D.parts.filter(function(p){return p.s==1||p.s==3}).length+" مكون تم شراؤه أو تنفيذه")
+ +K("💰","#0ea5e9","المتبقي من المحصّل بعد الشراء",'<span style="'+(colAfterBuy<0?'color:#ef4444':'color:#22c55e')+'">'+money(colAfterBuy)+'</span>',colAfterBuy<0?"عجز: المشتريات أكبر من المحصّل":"رصيد متاح")+'</div>';
  /* ملخص الوضع المالي */
  var srow=function(l,v,c){return'<div class="row"><span>'+l+'</span><b style="'+(c?'color:'+c:'')+'">'+v+'</b></div>'};
  var summary='<div class="box"><h3>ملخص الوضع المالي</h3>'
@@ -3010,6 +3030,7 @@ function costNew(){
  var head='<div class="hd"><div><h1>إدارة التكاليف</h1><div class="sub">متابعة الميزانية والمصروفات ومساهمات الفريق الخاصة بالمشروع</div></div><div class="btns">'+btns+'</div></div>';
  return '<div class="nvc">'+NVC_CSS+head+al+cards
   +'<div class="g3">'+summary+gauge+donut+'</div>'
+  +buyBox
   +'<div class="g2">'+catBox+memBox+'</div>'
   +'<div>'+expTableBox()+'</div>'+'<div style="margin-top:12px">'+opsBox()+'</div>'
   +(adm?'':'<p class="muted" style="margin-top:10px">صلاحيات التعديل للمشرفين فقط.</p>')
