@@ -1893,6 +1893,73 @@ function mcSaveEdit(i,pid){
  var pays=(m.pays||[]).map(function(x){return x.id==pid?Object.assign({},x,{a:a,d:d,n:nt,eb:me||"",ets:Date.now()}):x});
  mcSave(n,{pays:pays},"عدّل دفعة «"+n+"»: المبلغ من "+fm(old.a)+EG+" إلى "+fm(a)+EG+(old.d!=d?"، والتاريخ من "+old.d+" إلى "+d:"")+(old.n!=nt?"، والملاحظة من «"+(old.n||"—")+"» إلى «"+(nt||"—")+"»":""));
  closeM();toast("تم حفظ التعديل ✓")}
+function mcDelPay(i,pid){
+ if(!isCostAdmin()){toast("حذف الدفعات للمشرفين فقط");return}
+ var n=mcMembers()[i],m=mcOf(n),p=(m.pays||[]).filter(function(x){return x.id==pid})[0];if(!p)return;
+ if(!confirm("حذف دفعة "+fm(p.a)+" ج.م بتاريخ "+p.d+" من «"+n+"» نهائيًا؟"))return;
+ var pays=(m.pays||[]).filter(function(x){return x.id!=pid});
+ mcSave(n,{pays:pays},"حذف دفعة "+fm(p.a)+EG+" من «"+n+"» بتاريخ "+p.d)
+ .then(function(ok){
+  if(ok){act("🗑 حذف دفعة "+fm(p.a)+" ج.م من «"+n+"»");toast("✅ تم حذف الدفعة بنجاح");mcModal(i);}
+  else toast("⚠️ تعذّر حذف الدفعة — أعد المحاولة");});}
+function mcBulkPayModal(){
+ if(!isCostAdmin()){toast("إضافة الدفعات للمشرفين فقط");return}
+ var M=mcMembers();if(!M.length){toast("لا يوجد أعضاء");return}
+ var today=new Date().toISOString().slice(0,10);
+ var rows=M.map(function(n,i){
+  var m=mcOf(n),pd=mcPaid(m),rem=m.due!=null?Math.max(0,m.due-pd):null;
+  return'<tr><td style="padding:6px 8px"><label style="display:flex;align-items:center;gap:6px;cursor:pointer">'
+   +'<input type="checkbox" class="bp-chk" data-i="'+i+'" checked style="width:16px;height:16px"> '+esc(n)+'</label></td>'
+   +'<td style="padding:6px 8px;color:var(--mut);font-size:13px">'+(rem!=null?fm(rem)+EG:'لم يُحدَّد')+'</td>'
+   +'<td style="padding:6px 4px"><input class="bp-amt" data-i="'+i+'" type="number" min="0.01" step="any" placeholder="المبلغ" style="width:110px;padding:5px 8px;background:var(--inp,#1e2a4a);border:1px solid var(--bd);border-radius:6px;color:inherit;text-align:center"></td></tr>'
+ }).join("");
+ modal('<div style="min-width:min(560px,90vw)">'
+  +'<h3 style="margin:0 0 4px">💰 دفعة لكل الفريق</h3>'
+  +'<p class="note" style="margin:0 0 14px">سجّل دفعة لكل عضو دفعة واحدة — يمكنك تخصيص مبلغ مختلف لكل عضو أو استخدام المبلغ الموحّد.</p>'
+  +'<div class="row" style="flex-wrap:wrap;gap:8px;margin-bottom:10px;padding:10px;background:var(--card2,rgba(30,42,74,.6));border-radius:10px">'
+  +'<div style="flex:1;min-width:140px"><label class="note">مبلغ موحّد (ج.م)</label><input id="bp_unified" type="number" min="0.01" step="any" placeholder="اكتب المبلغ هنا" style="width:100%;margin-top:4px" oninput="mcBulkFill()"></div>'
+  +'<div style="flex:1;min-width:130px"><label class="note">التاريخ</label><input id="bp_d" type="date" value="'+today+'" style="width:100%;margin-top:4px"></div>'
+  +'<div style="flex:2;min-width:180px"><label class="note">ملاحظة (اختياري)</label><input id="bp_n" placeholder="مثال: قسط شهر يناير" style="width:100%;margin-top:4px"></div>'
+  +'</div>'
+  +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">'
+  +'<span style="font-size:12px;color:var(--mut);align-self:center">إضافة سريعة للمبلغ الموحّد:</span>'
+  +[50,100,200,500,1000].map(function(v){return'<button class="pill s-b" onclick="(function(){var el=document.getElementById(\'bp_unified\');el.value=(+el.value||0)+'+v+';mcBulkFill()})()" style="cursor:pointer">+'+v+'</button>'}).join("")
+  +'</div>'
+  +'<div style="max-height:45vh;overflow:auto;border:1px solid var(--bd);border-radius:8px"><table style="width:100%;border-collapse:collapse">'
+  +'<thead><tr style="background:var(--card2,rgba(30,42,74,.5))"><th style="padding:8px;text-align:right;font-size:13px">العضو</th><th style="padding:8px;text-align:right;font-size:13px;color:var(--mut)">المتبقي</th><th style="padding:8px;text-align:right;font-size:13px">المبلغ</th></tr></thead>'
+  +'<tbody>'+rows+'</tbody></table></div>'
+  +'<div class="row" style="margin-top:14px;gap:8px">'
+  +'<button class="btn" onclick="mcBulkPaySave()">✅ تسجيل الدفعات</button>'
+  +'<button class="btn g" onclick="closeM()">إلغاء</button>'
+  +'<button class="pill s-b" style="cursor:pointer;font-size:13px" onclick="document.querySelectorAll(\'.bp-chk\').forEach(function(c){c.checked=true})">تحديد الكل</button>'
+  +'<button class="pill s-n" style="cursor:pointer;font-size:13px" onclick="document.querySelectorAll(\'.bp-chk\').forEach(function(c){c.checked=false})">إلغاء الكل</button>'
+  +'</div>'
+  +'</div>')}
+function mcBulkFill(){
+ var v=document.getElementById("bp_unified").value;
+ document.querySelectorAll(".bp-amt").forEach(function(el){el.value=v})}
+async function mcBulkPaySave(){
+ if(!isCostAdmin())return;
+ var d=document.getElementById("bp_d").value,nt=(document.getElementById("bp_n").value||"").trim();
+ if(!d){toast("اختر التاريخ أولًا");return}
+ var M=mcMembers(),chks=document.querySelectorAll(".bp-chk"),amts=document.querySelectorAll(".bp-amt");
+ var tasks=[];
+ chks.forEach(function(chk,idx){
+  if(!chk.checked)return;
+  var a=parseFloat(amts[idx].value);
+  if(isNaN(a)||a<=0)return;
+  var n=M[idx];tasks.push({n:n,a:a})});
+ if(!tasks.length){toast("⚠️ اختر عضوًا واحدًا على الأقل وأدخل مبلغًا");return}
+ var ok=0,fail=0;
+ for(var t=0;t<tasks.length;t++){
+  var tk=tasks[t],m=mcOf(tk.n);
+  var p={id:"pay"+Date.now()+Math.floor(Math.random()*999),a:tk.a,d:d,n:nt,by:me||"",ts:Date.now()};
+  var res=await mcSave(tk.n,{pays:(m.pays||[]).concat([p])},"دفعة جماعية: "+fm(tk.a)+EG+" من «"+tk.n+"»");
+  if(res)ok++;else fail++;}
+ closeM();
+ if(ok)act("💰 دفعة جماعية: سجّل "+ok+" دفعة بتاريخ "+d);
+ toast(ok?"✅ تم تسجيل "+ok+" دفعة بنجاح"+(fail?" (تعذّر "+fail+")"  :""):"⚠️ تعذّر تسجيل الدفعات — أعد المحاولة");
+ go();}
 function mcSaveNt(i){
  if(!isCostAdmin())return;
  var n=mcMembers()[i];var v=$("mc_nt").value.trim();
@@ -1903,12 +1970,18 @@ function mcModal(i){
  var rem=m.due==null?"—":(m.due-pd<0?"زيادة "+fm(pd-m.due)+EG:fm(m.due-pd)+EG);
  var pays=(m.pays||[]).slice().sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:0});
  var ph=pays.length?'<div class="wrap"><table class="tbl"><tr><th>التاريخ</th><th>المبلغ</th><th>ملاحظة</th><th>سجّلها</th>'+(adm?'<th></th>':'')+'</tr>'
-  +pays.map(function(p){return'<tr><td>'+esc(p.d)+'</td><td>'+fm(p.a)+EG+'</td><td>'+esc(p.n||"—")+'</td><td>'+esc(p.by||"—")+'<small> · '+dt(p.ts)+'</small></td>'+(adm?'<td><button class="pill s-b" onclick="mcEditPay('+i+',\''+p.id+'\')">تعديل</button></td>':'')+'</tr>'}).join("")+'</table></div>'
+  +pays.map(function(p){return'<tr><td>'+esc(p.d)+'</td><td>'+fm(p.a)+EG+'</td><td>'+esc(p.n||"—")+'</td><td>'+esc(p.by||"—")+'<small> · '+dt(p.ts)+'</small></td>'+(adm?'<td style="display:flex;gap:4px"><button class="pill s-b" onclick="mcEditPay('+i+',\''+p.id+'\')">تعديل</button><button class="pill s-n" onclick="mcDelPay('+i+',\''+p.id+'\')" title="حذف الدفعة">🗑</button></td>':'')+'</tr>'}).join("")+'</table></div>'
   :'<p class="note">لا توجد دفعات مسجّلة بعد.</p>';
  var lg=(m.log||[]).slice().sort(function(a,b){return b.ts-a.ts}).slice(0,40);
  var lh=lg.length?lg.map(function(l){return'<div class="upd">'+esc(l.t)+'<small>'+dt(l.ts)+' · '+esc(l.by||"—")+'</small></div>'}).join(""):'<p class="note">لا يوجد سجل بعد.</p>';
  var admin=adm?'<div class="card" style="padding:12px"><h3 style="margin-bottom:8px">تحديد المطلوب</h3><div class="row"><input id="mcd'+i+'" type="number" min="0" step="any" value="'+(m.due==null?"":m.due)+'" placeholder="المبلغ المطلوب (ج.م)"><input id="mcr'+i+'" placeholder="سبب/وصف المبلغ" value="'+esc(m.reason||"")+'"><input id="mcdd'+i+'" type="date" title="تاريخ الاستحقاق" value="'+esc(m.due_date||"")+'"><button class="btn" onclick="mcSetDue('+i+')">حفظ</button><button class="btn g" onclick="mcDueUndo('+i+')">إلغاء</button></div></div>'
-  +'<div class="card" style="padding:12px"><h3 style="margin-bottom:8px">تسجيل دفعة جديدة</h3><div class="row" style="flex-wrap:wrap"><input id="mp_a" type="number" min="0.01" step="any" placeholder="المبلغ (ج.م)"><input id="mp_d" type="date" value="'+new Date().toISOString().slice(0,10)+'"><input id="mp_n" placeholder="ملاحظة (اختياري)"><button class="btn" id="mp_btn" onclick="mcAddPay('+i+')">تسجيل الدفعة</button></div></div>'
+  +'<div class="card" style="padding:12px"><h3 style="margin-bottom:8px">تسجيل دفعة جديدة</h3><div class="row" style="flex-wrap:wrap"><input id="mp_a" type="number" min="0.01" step="any" placeholder="المبلغ (ج.م)"><input id="mp_d" type="date" value="'+new Date().toISOString().slice(0,10)+'"><input id="mp_n" placeholder="ملاحظة (اختياري)"><button class="btn" id="mp_btn" onclick="mcAddPay('+i+')">تسجيل الدفعة</button></div>'
+  +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">'
+  +'<span style="font-size:12px;color:var(--mut);align-self:center;margin-left:4px">إضافة سريعة:</span>'
+  +[50,100,200,500,1000].map(function(v){return'<button class="pill s-b" style="cursor:pointer;font-size:13px" onclick="(function(){var el=document.getElementById(\'mp_a\');el.value=(+el.value||0)+'+v+';el.dispatchEvent(new Event(\'input\'))})()">+'+v+'</button>'}).join("")
+  +(m.due!=null&&m.due>mcPaid(m)?'<button class="pill s-d" style="cursor:pointer;font-size:13px" onclick="document.getElementById(\'mp_a\').value=Math.max(0,'+m.due+'-'+pd+').toFixed(2)">المتبقي كله</button>':'')
+  +'<button class="pill s-n" style="cursor:pointer;font-size:13px" onclick="document.getElementById(\'mp_a\').value=\'\'">مسح</button>'
+  +'</div></div>'
   +'<div class="card" style="padding:12px"><h3 style="margin-bottom:8px">ملاحظات المشرف</h3><textarea id="mc_nt" rows="2" style="width:100%">'+esc(m.nt||"")+'</textarea><div class="row" style="margin-top:8px"><button class="btn" onclick="mcSaveNt('+i+')">حفظ الملاحظات</button></div></div>':'';
  var paidStamp=(s.k==="ok"||s.k==="ov")
   ?'<div class="paid-stamp-wrap"><div class="paid-stamp">✅ تم الدفع بالكامل</div></div>':'';
@@ -1950,7 +2023,7 @@ function mcPanel(){
  +'<div class="grid g4" style="margin-top:12px">'+K("تكلفة المكونات",fm(est),EG)+K("إجمالي المبالغ المطلوبة",fm(due),EG)+K("إجمالي المدفوع",fm(paid),EG)+K("إجمالي المتبقي",fm(rem),EG)+'</div>'
  +'<div class="grid g2" style="margin-top:12px">'+K("أكملوا السداد",fm(done)+" / "+fm(M.length),"عضو")+K("لم يكملوا السداد",fm(notDone),"عضو")+'</div>'
  +'<div style="margin-top:12px"><div class="row"><span class="note">نسبة السداد الإجمالية</span><b>'+pct+'٪</b></div><div class="bar"><i style="width:'+pct+'%"></i></div></div>'
- +'<div class="row" style="flex-wrap:wrap;margin:14px 0 10px"><input type="search" placeholder="🔍 ابحث باسم العضو" value="'+esc(CM.q)+'" oninput="CM.q=this.value;mcBody()" style="flex:1;min-width:180px"><select onchange="CM.sort=this.value;go()"><option value="rem"'+(CM.sort=="rem"?" selected":"")+'>ترتيب: الأعلى متبقيًا</option><option value="st"'+(CM.sort=="st"?" selected":"")+'>ترتيب: حالة السداد</option><option value="nm"'+(CM.sort=="nm"?" selected":"")+'>ترتيب: الاسم</option></select>'+(isSup5()?'<button class="btn" style="background:#dc2626;color:#fff" onclick="clearData(\'mcost\')">🗑️ مسح المطلوب والدفعات</button>':'')+'</div>'
+ +'<div class="row" style="flex-wrap:wrap;margin:14px 0 10px"><input type="search" placeholder="🔍 ابحث باسم العضو" value="'+esc(CM.q)+'" oninput="CM.q=this.value;mcBody()" style="flex:1;min-width:180px"><select onchange="CM.sort=this.value;go()"><option value="rem"'+(CM.sort=="rem"?" selected":"")+'>ترتيب: الأعلى متبقيًا</option><option value="st"'+(CM.sort=="st"?" selected":"")+'>ترتيب: حالة السداد</option><option value="nm"'+(CM.sort=="nm"?" selected":"")+'>ترتيب: الاسم</option></select>'+(isCostAdmin()?'<button class="btn" style="background:#10b981;color:#fff;white-space:nowrap" onclick="mcBulkPayModal()">💰 دفعة لكل الفريق</button>':'')+(isSup5()?'<button class="btn" style="background:#dc2626;color:#fff" onclick="clearData(\'mcost\')">🗑️ مسح المطلوب والدفعات</button>':'')+'</div>'
  +'<div class="wrap"><table class="tbl"><thead><tr><th>العضو</th><th>المطلوب</th><th>المدفوع</th><th>المتبقي</th><th>الحالة</th></tr></thead><tbody id="mc-body">'+mcRows()+'</tbody></table></div>'
  +'<p class="note" style="margin-top:8px">اضغط على اسم العضو لعرض التفاصيل وسجل الدفعات.'+(isCostAdmin()?'':' التعديل متاح للمشرفين فقط.')+'</p></div>'}
 
